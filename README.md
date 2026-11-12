@@ -1,3 +1,5 @@
+> For the current transport foundation and local setup, see [Phase 2.4 local development](docs/phase-2.4-local-development.md). The foundation instructions below are historical.
+
 > Phase 2.3 changes the prerequisites and startup process. Follow the [current local identity setup](docs/phase-2.3-local-development.md); the Phase 2.1 instructions below are historical and do not start the current backend by themselves.
 
 # CampusRide — local development
