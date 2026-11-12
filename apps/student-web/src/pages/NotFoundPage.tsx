@@ -1,0 +1,2 @@
+import { Link } from 'react-router-dom'
+export function NotFoundPage() { return <div><p className="text-sm font-semibold text-blue-800">404 · Page not found</p><h1 className="mt-4 text-3xl font-semibold tracking-tight">We couldn’t find this page.</h1><p className="mt-4 text-sm leading-6 text-muted">The address may have changed, or the page may not exist.</p><Link to="/" className="mt-6 inline-block rounded-lg font-semibold text-blue-800 underline underline-offset-4">Return to foundation</Link></div> }

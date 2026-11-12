@@ -1,0 +1,27 @@
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes } from 'react-router-dom'
+import { afterEach, expect, it, vi } from 'vitest'
+vi.mock('../features/auth/authContext', () => ({ useAuth: () => ({ student: { name: 'Demo' }, loading: false, error: false, refresh: async () => {}, logout: async () => {} }) }))
+import { StudentLayout } from '../layouts/StudentLayout'
+import { studentPages } from './routes'
+import { routeDefinitions } from './router'
+
+afterEach(cleanup)
+it('renders every planned student and account route as unavailable', () => {
+ for (const page of studentPages) {
+  const view = render(<RouterProvider router={createMemoryRouter(routeDefinitions, { initialEntries: [page.path] })} />)
+  expect(screen.getByRole('heading', { level: 1, name: page.title })).toBeInTheDocument()
+  expect(screen.getByText('Not available yet')).toBeInTheDocument()
+  view.unmount()
+ }
+})
+it('navigates with keyboard and identifies the active route', async () => {
+ const user = userEvent.setup()
+ render(<MemoryRouter initialEntries={['/dashboard']}><Routes><Route element={<StudentLayout/>}><Route path="/dashboard" element={<h1>Dashboard page</h1>}/><Route path="/my-bus" element={<h1>My Bus page</h1>}/></Route></Routes></MemoryRouter>)
+ const link = screen.getByRole('link', { name: 'My Bus' })
+ link.focus(); await user.keyboard('{Enter}')
+ expect(screen.getByRole('heading', { name: 'My Bus page' })).toBeInTheDocument()
+ expect(link).toHaveAttribute('aria-current', 'page')
+ expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveAttribute('href', '#main-content')
+})

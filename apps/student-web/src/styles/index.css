@@ -1,0 +1,20 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+@theme {
+ --color-ink: #111827;
+ --color-muted: #64748B;
+ --color-surface: #F8FAFC;
+ --color-line: #E5E7EB;
+ --color-accent: #2563EB;
+ --color-success: #16A34A;
+ --color-warning: #D97706;
+ --color-error: #DC2626;
+ --radius-card: 16px;
+ --radius-button: 12px;
+}
+:root { font-family: Inter, system-ui, sans-serif; color: #111827; background: #fff; font-synthesis: none; text-rendering: optimizeLegibility; }
+body { margin: 0; }
+:focus-visible { outline: 3px solid #2563EB; outline-offset: 3px; }
+.skip-link { position: fixed; z-index: 100; top: 0.75rem; left: 0.75rem; transform: translateY(-200%); border-radius: 0.75rem; background: #111827; color: white; padding: 0.75rem 1rem; font-weight: 600; }
+.skip-link:focus { transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }

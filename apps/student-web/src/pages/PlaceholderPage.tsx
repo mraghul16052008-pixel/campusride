@@ -1,0 +1,3 @@
+import { Card } from '../shared/ui/Card'
+import { EmptyState } from '../shared/ui/EmptyState'
+export function PlaceholderPage({ title, description }: { title: string; description?: string }) { return <><div className="mb-9"><p className="mb-3 text-xs font-semibold uppercase tracking-[0.15em] text-blue-800">Student website · Preview</p><h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-muted sm:text-base">{description ?? 'This account feature is planned for a future phase.'}</p></div><Card><EmptyState title="Not available yet" description="This is a placeholder. The feature has not been implemented yet."/></Card></> }
