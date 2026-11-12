@@ -99,3 +99,13 @@ The protected Feedback page accepts a category and a plain-text suggestion, and 
 Feedback is append-only and has no rating, staff reply, status, attachment, or automatic notification. Submissions use the existing session and CSRF protections and an in-memory idempotency key. A student can create at most five new submissions per rolling ten minutes; an identical accepted retry does not count again. If a page reload interrupts an uncertain submission, check personal history before submitting again. This is local development only; there is no staff review interface, production retention policy, or moderation workflow.
 
 A database owner or direct SQL administrator is a trusted identity who can bypass application protections. Future college staff access requires separately approved college-scoped authorization, privacy, retention, and audit rules. Use fictional accounts and data for local verification.
+
+### Phase 2.12: lost reports
+
+The protected Lost & Found page lets a student privately submit and view their own lost-item reports. Reports are not a monitored service. Contact the college transport office directly for assistance, and avoid unnecessary sensitive information. “Possible match” is a demonstration status; it does not establish ownership, collection, or return. There are no found-item reports, attachments, or staff interface.
+
+Submissions use the existing session and CSRF protections. A student may submit five new reports per rolling ten minutes; an identical retry with the same in-memory key does not consume another place. If a reload interrupts an uncertain submission, check personal history before submitting again. Status history is append-only; closed reports cannot be reopened in this version.
+
+For a fictional status event only, use the guarded `local` profile, loopback server and database, a dedicated `campusride_demo_...` database, a college code beginning `FICTIONAL`, and exclusively fictional `.test` college accounts. Set `CAMPUSRIDE_DEMO_EMAIL`, `CAMPUSRIDE_DEMO_LOST_REFERENCE`, `CAMPUSRIDE_DEMO_LOST_STATUS` (`UNDER_REVIEW`, `FOUND`, or `CLOSED`), and `CAMPUSRIDE_DEMO_LOST_KEY`; start the backend with `--campusride.provision-lost-status`. An identical retry with the same key is safe; a new event requires a new key. Events are labeled “Local demonstration” and do not represent authenticated college staff.
+
+This local mechanism must not be used with real student data. Database owners can bypass application-level and trigger protections. Production staff access, retention, moderation, and secure handling require separate design and approval.
