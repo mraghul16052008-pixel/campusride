@@ -11,3 +11,7 @@ Run `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build` from th
 ## Planned schedules (Phase 2.6)
 
 Route & Stops shows the signed-in student's assigned route and ordered stops. Transport Schedule shows college-provided planned times and date-specific closures or exceptions for the college-local current date. A planned schedule does not confirm an operating trip. See the [local schedule setup](../../docs/phase-2.6-local-development.md).
+
+## Digital bus pass (Phase 2.7)
+
+Eligible students can view a short-lived QR rendered locally. The pass does not confirm boarding or bus operation, and no scanner or offline verification exists. See the [local pass notes](../../docs/phase-2.7-local-development.md).

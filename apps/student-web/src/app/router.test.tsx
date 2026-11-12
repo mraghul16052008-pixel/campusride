@@ -9,7 +9,7 @@ import { routeDefinitions } from './router'
 
 afterEach(cleanup)
 it('renders every planned student and account route as unavailable', () => {
- for (const page of studentPages.filter(item => item.path !== '/my-bus' && item.path !== '/dashboard' && item.path !== '/route-stops' && item.path !== '/schedule')) {
+ for (const page of studentPages.filter(item => item.path !== '/my-bus' && item.path !== '/dashboard' && item.path !== '/route-stops' && item.path !== '/schedule' && item.path !== '/bus-pass')) {
   const view = render(<RouterProvider router={createMemoryRouter(routeDefinitions, { initialEntries: [page.path] })} />)
   expect(screen.getByRole('heading', { level: 1, name: page.title })).toBeInTheDocument()
   expect(screen.getByText('Not available yet')).toBeInTheDocument()
