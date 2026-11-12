@@ -5,12 +5,13 @@ import { PublicLayout } from '../layouts/PublicLayout'
 import { FoundationPage } from '../pages/FoundationPage'
 import { PlaceholderPage } from '../pages/PlaceholderPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
+import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { MyBusPage } from '../features/my-bus/MyBusPage'
 import { ProtectedRoute } from '../features/auth/ProtectedRoute'
 import { LoginPage, ForgotPasswordPage, PasswordTokenPage } from '../features/auth/AuthPages'
 export const routeDefinitions = [
  { path: '/', element: <FoundationPage/> },
- { element: <ProtectedRoute/>, children: [{ element: <StudentLayout/>, children: studentPages.map(page => ({ path: page.path, element: page.path === '/my-bus' ? <MyBusPage/> : <PlaceholderPage title={page.title} description={page.description}/> })) }] },
+ { element: <ProtectedRoute/>, children: [{ element: <StudentLayout/>, children: studentPages.map(page => ({ path: page.path, element: page.path === '/my-bus' ? <MyBusPage/> : page.path === '/dashboard' ? <DashboardPage/> : <PlaceholderPage title={page.title} description={page.description}/> })) }] },
  { element: <PublicLayout/>, children: [{ path: '/login', element: <LoginPage/> }, { path: '/forgot-password', element: <ForgotPasswordPage/> }, { path: '/reset-password', element: <PasswordTokenPage kind="reset"/> }, { path: '/activate', element: <PasswordTokenPage kind="activate"/> }, { path: '/verify-email', element: <PlaceholderPage title="Email Verification" description="Email control is verified when an approved account is activated."/> }, { path: '*', element: <NotFoundPage/> }] },
 ]
 export const router = createBrowserRouter(routeDefinitions)

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MyBusPage } from './MyBusPage'
 
 const refresh = vi.fn(async () => {})
-vi.mock('../auth/authContext', () => ({ useAuth: () => ({ refresh }) }))
+vi.mock('../auth/authContext', () => ({ useAuth: () => ({ refresh, student: { email: 'rider@example.test', collegeId: 'college' } }) }))
 const first = { code: 'A', name: 'First stop', order: 1 }
 const last = { code: 'B', name: 'Last stop', order: 2 }
 const assignment = { direction: 'INBOUND', bus: { code: 'B1', name: 'College bus', status: 'ACTIVE', capacity: 40 }, route: { code: 'R1', name: 'College route', stops: [first, last] }, boardingStop: first, alightingStop: last, validFrom: '2026-01-01', validThrough: null }

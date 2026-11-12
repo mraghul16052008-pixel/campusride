@@ -1,13 +1,9 @@
 # Student website
 
-See the [root README](../../README.md) for installation, local development, the API proxy, and checks. This is a starter page, not the student dashboard.
+See the [root README](../../README.md) and [local transport setup](../../docs/phase-2.4-local-development.md) for prerequisites, fictional account provisioning, startup, and the development proxy.
 
-## Student website shell
+The authenticated dashboard shows the student's profile name, college, and official morning and evening assignment summaries, using the existing student read APIs. My Bus shows the full assigned route. Both are read-only. The Profile link and other future services lead to labeled placeholders. No operational schedules, trips, tracking, or arrival predictions are provided.
 
-The foundation page at `/` showcases shared components and the local backend status. Choose **Explore student preview** to view the responsive shell. Student and account routes are placeholders only; no student services or authentication are implemented. The mobile navigation and example dialog support keyboard dismissal and focus restoration.
+Dashboard and My Bus data remain in memory only. Requests are cancelled or ignored when a student session changes; an authorization failure hides the dashboard's student data and refreshes the session. As in the existing application, session expiry or revocation while a page is idle is detected on the next server request or protected navigation, not instantly.
 
-Run `npm run test`, `npm run typecheck`, `npm run lint`, and `npm run build` from this directory. See the [Phase 2.2 report](../../docs/phase-2.2-report.md) for the scope and browser checks.
-
-## Authentication (Phase 2.3)
-
-See the [local identity setup](../../docs/phase-2.3-local-development.md) for the required backend, fictional provisioning, and activation flow. Student pages remain placeholders.
+Run `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build` from this directory. The mobile navigation and dialogs support keyboard dismissal and focus restoration.
