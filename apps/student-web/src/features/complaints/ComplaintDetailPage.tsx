@@ -1,0 +1,13 @@
+import { useCallback } from 'react'
+import { Link,useParams } from 'react-router-dom'
+import { Alert } from '../../shared/ui/Alert'
+import { Button } from '../../shared/ui/Button'
+import { Card } from '../../shared/ui/Card'
+import { useStudentResource } from '../transport/useStudentResource'
+import { categories,getComplaint,statuses } from './complaintsApi'
+export function ComplaintDetailPage(){const {reference=''}=useParams();return <ComplaintDetailContent key={reference} reference={reference}/>}
+function ComplaintDetailContent({reference}:{reference:string}){const load=useCallback((signal:AbortSignal)=>getComplaint(reference,signal),[reference]);const {state,retry}=useStudentResource(load);return <><Link to="/complaints" className="text-sm font-semibold text-blue-800">← Back to complaints</Link><h1 className="mt-6 text-3xl font-semibold tracking-tight">Complaint details</h1>
+ {(state.kind==='loading'||state.kind==='unauthorized')&&<Card className="mt-6"><p role="status">Loading your complaint…</p></Card>}
+ {state.kind==='error'&&<div className="mt-6"><Alert variant="warning" title={state.status===404?'Complaint not found':'Unable to load complaint'}><p>{state.status===404?'This complaint is not available.':'Please check your connection and try again.'}</p><Button variant="secondary" className="mt-4" onClick={retry}>Try again</Button></Alert></div>}
+ {state.kind==='ready'&&<><Card className="mt-6 p-6 sm:p-8"><p className="text-xs font-semibold tracking-wide text-muted">{state.data.reference}</p><h2 className="mt-2 text-xl font-semibold">{categories[state.data.category]}</h2><p className="mt-2 text-sm text-muted">{statuses[state.data.status]} · <time dateTime={state.data.createdAt}>{new Date(state.data.createdAt).toLocaleString()}</time></p><p className="mt-6 whitespace-pre-wrap break-words text-sm leading-6">{state.data.description}</p></Card><section className="mt-8" aria-labelledby="timeline"><h2 id="timeline" className="text-xl font-semibold">Complaint history</h2><ol className="mt-4 space-y-3">{state.data.events.map(event=><li key={event.sequence}><Card className="p-5"><p className="text-sm font-semibold">{event.eventType==='SUBMITTED'?'Complaint submitted':event.eventType==='REPLY'?'College office reply':`Status: ${statuses[event.status??'']}`}{event.origin==='LOCAL_DEMO'&&' · Local demonstration'}</p><p className="mt-1 text-xs text-muted"><time dateTime={event.createdAt}>{new Date(event.createdAt).toLocaleString()}</time></p>{event.message&&<p className="mt-4 whitespace-pre-wrap break-words text-sm">{event.message}</p>}</Card></li>)}</ol></section></>}
+ </>}
