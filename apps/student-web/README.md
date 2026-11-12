@@ -7,3 +7,7 @@ The authenticated dashboard shows the student's profile name, college, and offic
 Dashboard and My Bus data remain in memory only. Requests are cancelled or ignored when a student session changes; an authorization failure hides the dashboard's student data and refreshes the session. As in the existing application, session expiry or revocation while a page is idle is detected on the next server request or protected navigation, not instantly.
 
 Run `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build` from this directory. The mobile navigation and dialogs support keyboard dismissal and focus restoration.
+
+## Planned schedules (Phase 2.6)
+
+Route & Stops shows the signed-in student's assigned route and ordered stops. Transport Schedule shows college-provided planned times and date-specific closures or exceptions for the college-local current date. A planned schedule does not confirm an operating trip. See the [local schedule setup](../../docs/phase-2.6-local-development.md).

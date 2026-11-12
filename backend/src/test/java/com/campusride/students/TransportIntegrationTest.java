@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.*;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties="verification.transport=true")
 class TransportIntegrationTest {
- @Autowired JdbcTemplate jdbc; @Autowired PasswordEncoder passwords; @Autowired TransactionTemplate transactions; @LocalServerPort int port;
+ @Autowired StudentTransportService transport; @Autowired StudentScheduleService schedules; @Autowired JdbcTemplate jdbc; @Autowired PasswordEncoder passwords; @Autowired TransactionTemplate transactions; @LocalServerPort int port;
  private record Fixture(UUID college,UUID profile,UUID bus,UUID route,UUID first,UUID last,String email) {}
  private Fixture fixture(int capacity) {
   String suffix=UUID.randomUUID().toString(); UUID college=UUID.randomUUID(),user=UUID.randomUUID(),profile=UUID.randomUUID(),bus=UUID.randomUUID(),route=UUID.randomUUID(),first=UUID.randomUUID(),last=UUID.randomUUID();
@@ -102,6 +102,9 @@ class TransportIntegrationTest {
   assertThat(request(alice,"GET","/api/v1/students/me",null,null).body()).contains("Fictional Student");
   assertThat(request(alice,"POST","/api/v1/students/me/assignments","{}",null).statusCode()).isEqualTo(403);
   assertThat(request(alice,"GET","/api/v1/students/me/route?direction=UNKNOWN",null,null).statusCode()).isEqualTo(400);
+  assertThat(request(anonymous,"GET","/api/v1/students/me/schedules",null,null).statusCode()).isEqualTo(401);
+  assertThat(request(other,"GET","/api/v1/students/me/schedules?studentId="+a.profile(),null,null).body()).doesNotContain("Fictional Bus").contains("NO_ASSIGNMENT");
+  assertThat(request(alice,"GET","/api/v1/students/me/schedules?studentId="+b.profile(),null,null).body()).contains("Fictional Bus","NO_SCHEDULE");
   var my=request(alice,"GET","/api/v1/students/me/assignments?studentId="+b.profile(),null,null);assertThat(my.statusCode()).isEqualTo(200);assertThat(my.body()).contains("Fictional Bus").contains("INBOUND").contains("\"outbound\":null");
   var theirs=request(other,"GET","/api/v1/students/me/assignments?studentId="+a.profile(),null,null);assertThat(theirs.statusCode()).isEqualTo(200);assertThat(theirs.body()).contains("\"inbound\":null").doesNotContain("Fictional Bus");
   assertThat(request(alice,"GET","/api/v1/students/me/route?direction=OUTBOUND",null,null).statusCode()).isEqualTo(404);
@@ -111,4 +114,118 @@ class TransportIntegrationTest {
   jdbc.update("UPDATE student_profiles SET eligibility='REVOKED' WHERE id=?",a.profile());
   assertThat(request(alice,"GET","/api/v1/students/me/assignments",null,null).statusCode()).isEqualTo(401);
  }
+ private UUID draftSchedule(Fixture f, LocalDate from, LocalDate through, int weekday, String firstTime, String lastTime) {
+  UUID id=UUID.randomUUID();
+  jdbc.update("INSERT INTO transport_schedules(id,college_id,route_id,direction,effective_from,effective_through) VALUES(?,?,?,'INBOUND',?,?)",id,f.college(),f.route(),Date.valueOf(from),through==null?null:Date.valueOf(through));
+  jdbc.update("INSERT INTO transport_schedule_days VALUES(?,?,?)",f.college(),id,weekday);
+  jdbc.update("INSERT INTO transport_schedule_stop_times VALUES(?,?,?,?,?::time)",f.college(),f.route(),id,f.first(),firstTime);
+  if(lastTime!=null) jdbc.update("INSERT INTO transport_schedule_stop_times VALUES(?,?,?,?,?::time)",f.college(),f.route(),id,f.last(),lastTime);
+  return id;
+ }
+ private void publish(UUID id) { jdbc.update("UPDATE transport_schedules SET status='PUBLISHED' WHERE id=?",id); }
+ private StudentTransportService.Assignment assignment(Fixture f,LocalDate today) {
+  assign(f,f.profile(),f.bus(),f.route(),f.first(),f.last(),"INBOUND",today,null);
+  UUID user=jdbc.queryForObject("SELECT user_id FROM student_profiles WHERE id=?",UUID.class,f.profile());
+  return transport.assignments(user).inbound();
+ }
+ @Test void scheduleResolutionUsesControlledDatesAndExceptionPrecedence() {
+  Fixture f=fixture(3); LocalDate today=LocalDate.now(ZoneOffset.UTC); var assignment=assignment(f,today);
+  LocalDate date=today.plusDays(7); UUID schedule=draftSchedule(f,today,today.plusDays(14),date.getDayOfWeek().getValue(),"08:00",null);
+  assertThat(schedules.resolve(f.college(),f.route(),assignment,date).state()).isEqualTo("NO_SCHEDULE");
+  publish(schedule);
+  var normal=schedules.resolve(f.college(),f.route(),assignment,date); assertThat(normal.state()).isEqualTo("PLANNED");
+  assertThat(normal.stops()).hasSize(2);assertThat(normal.stops().getFirst().plannedTime()).isEqualTo(java.time.LocalTime.of(8,0));assertThat(normal.stops().getLast().plannedTime()).isNull();
+  assertThat(schedules.resolve(f.college(),f.route(),assignment,date.plusDays(1)).state()).isEqualTo("NO_SERVICE");
+  assertThat(schedules.resolve(f.college(),f.route(),assignment,today.plusDays(15)).state()).isEqualTo("NO_SCHEDULE");
+  UUID exception=UUID.randomUUID(); LocalDate special=date.plusDays(1);
+  jdbc.update("INSERT INTO transport_schedule_exceptions(id,college_id,route_id,direction,service_date,kind,schedule_id,reason) VALUES(?,?,?,'INBOUND',?,'SPECIAL',?,'Exam')",exception,f.college(),f.route(),Date.valueOf(special),schedule);
+  jdbc.update("INSERT INTO transport_schedule_exception_stop_times VALUES(?,?,?,?,?::time)",f.college(),f.route(),exception,f.first(),"09:00");
+  jdbc.update("UPDATE transport_schedule_exceptions SET status='PUBLISHED' WHERE id=?",exception);
+  assertThat(schedules.resolve(f.college(),f.route(),assignment,special).state()).isEqualTo("SPECIAL");
+  UUID closure=UUID.randomUUID();jdbc.update("INSERT INTO college_service_closures(id,college_id,service_date,reason) VALUES(?,?,?,'Holiday')",closure,f.college(),Date.valueOf(special));jdbc.update("UPDATE college_service_closures SET status='PUBLISHED' WHERE id=?",closure);
+  assertThat(schedules.resolve(f.college(),f.route(),assignment,special).state()).isEqualTo("CLOSED");
+  UUID cancel=UUID.randomUUID();jdbc.update("INSERT INTO transport_schedule_exceptions(id,college_id,route_id,direction,service_date,kind) VALUES(?,?,?,'INBOUND',?,'CANCELLED')",cancel,f.college(),f.route(),Date.valueOf(date));jdbc.update("UPDATE transport_schedule_exceptions SET status='PUBLISHED' WHERE id=?",cancel);
+  assertThat(schedules.resolve(f.college(),f.route(),assignment,date).state()).isEqualTo("CANCELLED");
+  assertThatThrownBy(()->jdbc.update("UPDATE transport_schedule_exceptions SET reason='changed' WHERE id=?",exception)).isInstanceOf(DataIntegrityViolationException.class);
+  assertThatThrownBy(()->jdbc.update("UPDATE college_service_closures SET reason='changed' WHERE id=?",closure)).isInstanceOf(DataIntegrityViolationException.class);
+  assertThatThrownBy(()->jdbc.update("UPDATE transport_schedule_exception_stop_times SET planned_time='10:00' WHERE exception_id=?",exception)).isInstanceOf(DataIntegrityViolationException.class);
+ }
+ @Test void scheduleIntegrityRejectsInvalidTimesTenantsAndHistoricalChanges() {
+  Fixture f=fixture(3), other=fixture(3);LocalDate today=LocalDate.now(ZoneOffset.UTC);
+  UUID bad=draftSchedule(f,today,null,1,"08:00","08:00");
+  assertThatThrownBy(()->publish(bad)).isInstanceOf(DataIntegrityViolationException.class);
+  jdbc.update("UPDATE transport_schedule_stop_times SET planned_time='07:59' WHERE schedule_id=? AND route_stop_id=?",bad,f.last());
+  assertThatThrownBy(()->publish(bad)).isInstanceOf(DataIntegrityViolationException.class);
+  jdbc.update("UPDATE transport_schedule_stop_times SET planned_time='08:30' WHERE schedule_id=? AND route_stop_id=?",bad,f.last());publish(bad);
+  assertThatThrownBy(()->jdbc.update("UPDATE transport_schedule_stop_times SET planned_time='09:00' WHERE schedule_id=?",bad)).isInstanceOf(DataIntegrityViolationException.class);
+  assertThatThrownBy(()->jdbc.update("UPDATE transport_schedules SET effective_from=? WHERE id=?",Date.valueOf(today.minusDays(1)),bad)).isInstanceOf(DataIntegrityViolationException.class);
+  assertThatThrownBy(()->jdbc.update("UPDATE transport_schedules SET effective_through=? WHERE id=?",Date.valueOf(today.minusDays(1)),bad)).isInstanceOf(DataIntegrityViolationException.class);
+  assertThatThrownBy(()->jdbc.update("UPDATE colleges SET timezone='Asia/Kolkata' WHERE id=?",f.college())).isInstanceOf(DataIntegrityViolationException.class);
+  assertThatThrownBy(()->jdbc.update("INSERT INTO transport_schedule_stop_times VALUES(?,?,?,?,?::time)",f.college(),f.route(),bad,other.first(),"09:00")).isInstanceOf(DataIntegrityViolationException.class);
+  assertThatThrownBy(()->jdbc.update("UPDATE routes SET name='changed' WHERE id=?",f.route())).isInstanceOf(DataIntegrityViolationException.class);
+  assertThatThrownBy(()->jdbc.update("UPDATE route_stops SET stop_order=5 WHERE id=?",f.first())).isInstanceOf(DataIntegrityViolationException.class);
+  jdbc.update("UPDATE transport_schedules SET effective_through=? WHERE id=?",Date.valueOf(today.plusDays(5)),bad);
+  UUID replacement=draftSchedule(f,today.plusDays(6),null,1,"08:00","08:30");publish(replacement);
+ }
+ @Test void concurrentSchedulePublicationCannotOverlap() throws Exception {
+  Fixture f=fixture(3);LocalDate today=LocalDate.now(ZoneOffset.UTC);
+  UUID a=draftSchedule(f,today,null,1,"08:00","08:30"),b=draftSchedule(f,today,null,1,"09:00","09:30");
+  try(var executor=Executors.newFixedThreadPool(2)) { var start=new CountDownLatch(1);
+   var x=executor.submit(()->{start.await();try{transactions.executeWithoutResult(tx->publish(a));return true;}catch(DataIntegrityViolationException e){return false;}});
+   var y=executor.submit(()->{start.await();try{transactions.executeWithoutResult(tx->publish(b));return true;}catch(DataIntegrityViolationException e){return false;}});
+   start.countDown();assertThat(java.util.List.of(x.get(),y.get())).containsExactlyInAnyOrder(true,false);
+  }
+ }
+
+ @Test void draftForeignKeysSpecialValidationAndConfiguration() throws Exception {
+  Fixture f=fixture(3), other=fixture(3); LocalDate today=LocalDate.now(ZoneOffset.UTC);
+  UUID schedule=draftSchedule(f,today,null,today.getDayOfWeek().getValue(),"08:00",null);
+  assertThatThrownBy(()->jdbc.update("INSERT INTO transport_schedule_stop_times VALUES(?,?,?,?,?::time)",f.college(),f.route(),schedule,other.first(),"09:00")).isInstanceOf(DataIntegrityViolationException.class);
+  assertThatThrownBy(()->jdbc.update("INSERT INTO transport_schedules(id,college_id,route_id,direction,effective_from) VALUES(?,?,?,'INBOUND',?)",UUID.randomUUID(),f.college(),other.route(),Date.valueOf(today))).isInstanceOf(DataIntegrityViolationException.class);
+  assertThatThrownBy(()->jdbc.update("UPDATE transport_schedule_stop_times SET planned_time='24:00' WHERE schedule_id=?",schedule)).isInstanceOf(DataIntegrityViolationException.class);
+  publish(schedule);
+  UUID special=UUID.randomUUID();jdbc.update("INSERT INTO transport_schedule_exceptions(id,college_id,route_id,direction,service_date,kind,schedule_id) VALUES(?,?,?,'INBOUND',?,'SPECIAL',?)",special,f.college(),f.route(),Date.valueOf(today.plusDays(1)),schedule);
+  assertThatThrownBy(()->jdbc.update("UPDATE transport_schedule_exceptions SET status='PUBLISHED' WHERE id=?",special)).isInstanceOf(DataIntegrityViolationException.class);
+  jdbc.update("INSERT INTO transport_schedule_exception_stop_times VALUES(?,?,?,?,?::time),(?,?,?,?,?::time)",f.college(),f.route(),special,f.first(),"09:00",f.college(),f.route(),special,f.last(),"09:00");
+  assertThatThrownBy(()->jdbc.update("UPDATE transport_schedule_exceptions SET status='PUBLISHED' WHERE id=?",special)).isInstanceOf(DataIntegrityViolationException.class);
+  jdbc.update("UPDATE transport_schedule_exception_stop_times SET planned_time='09:30' WHERE exception_id=? AND route_stop_id=?",special,f.last());jdbc.update("UPDATE transport_schedule_exceptions SET status='PUBLISHED' WHERE id=?",special);
+  assertThatThrownBy(()->jdbc.update("UPDATE transport_schedules SET effective_through=? WHERE id=?",Date.valueOf(today),schedule)).isInstanceOf(DataIntegrityViolationException.class);
+  HttpClient client=login(other);jdbc.update("UPDATE colleges SET timezone=NULL WHERE id=?",other.college());
+  assertThat(request(client,"GET","/api/v1/students/me/schedules",null,null).statusCode()).isEqualTo(503);
+ }
+
+ @Test void scheduleApiUsesCollegeTimezoneAndIgnoresStudentDateParameters() throws Exception {
+  Fixture f=fixture(3);jdbc.update("UPDATE colleges SET timezone='Pacific/Kiritimati' WHERE id=?",f.college());
+  HttpClient client=login(f);LocalDate collegeDate=LocalDate.now(java.time.ZoneId.of("Pacific/Kiritimati"));
+  var response=request(client,"GET","/api/v1/students/me/schedules?date=2000-01-01",null,null);
+  assertThat(response.statusCode()).isEqualTo(200);assertThat(response.body()).contains(collegeDate.toString(),"Pacific/Kiritimati").doesNotContain("2000-01-01");
+  assertThat(request(client,"POST","/api/v1/students/me/schedules","{}",null).statusCode()).isEqualTo(403);
+ }
+
+ @Test void repeatableReadCannotPublishFromStaleChildSnapshot() throws Exception {
+  Fixture f=fixture(3);LocalDate today=LocalDate.now(ZoneOffset.UTC);UUID draft=draftSchedule(f,today,null,1,"08:00",null);
+  var repeatable=new TransactionTemplate(transactions.getTransactionManager());repeatable.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_REPEATABLE_READ);
+  var snapshot=new CountDownLatch(1);var edited=new CountDownLatch(1);
+  try(var executor=Executors.newFixedThreadPool(2)) {
+   var publish=executor.submit(()->{try { repeatable.executeWithoutResult(tx->{jdbc.queryForObject("SELECT count(*) FROM transport_schedule_stop_times WHERE schedule_id=?",Integer.class,draft);snapshot.countDown();try {edited.await();} catch(InterruptedException e){Thread.currentThread().interrupt();throw new IllegalStateException(e);} publish(draft);});return true;}catch(org.springframework.dao.DataAccessException e){return false;}});
+   var edit=executor.submit(()->{snapshot.await();try {jdbc.update("INSERT INTO transport_schedule_stop_times VALUES(?,?,?,?,?::time)",f.college(),f.route(),draft,f.last(),"08:00");}finally{edited.countDown();}return true;});
+   assertThat(edit.get()).isTrue();assertThat(publish.get()).isFalse();
+  }
+  assertThat(jdbc.queryForObject("SELECT status FROM transport_schedules WHERE id=?",String.class,draft)).isEqualTo("DRAFT");
+ }
+
+ @Test void repeatableReadCannotCloseScheduleOverNewPublishedSpecial() throws Exception {
+  Fixture f=fixture(3);LocalDate today=LocalDate.now(ZoneOffset.UTC);UUID schedule=draftSchedule(f,today,null,1,"08:00",null);publish(schedule);
+  UUID special=UUID.randomUUID();jdbc.update("INSERT INTO transport_schedule_exceptions(id,college_id,route_id,direction,service_date,kind,schedule_id) VALUES(?,?,?,'INBOUND',?,'SPECIAL',?)",special,f.college(),f.route(),Date.valueOf(today.plusDays(1)),schedule);
+  jdbc.update("INSERT INTO transport_schedule_exception_stop_times VALUES(?,?,?,?,?::time)",f.college(),f.route(),special,f.first(),"09:00");
+  var repeatable=new TransactionTemplate(transactions.getTransactionManager());repeatable.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_REPEATABLE_READ);
+  var snapshot=new CountDownLatch(1);var published=new CountDownLatch(1);
+  try(var executor=Executors.newFixedThreadPool(2)) {
+   var close=executor.submit(()->{try{repeatable.executeWithoutResult(tx->{jdbc.queryForObject("SELECT status FROM transport_schedules WHERE id=?",String.class,schedule);snapshot.countDown();try{published.await();}catch(InterruptedException e){Thread.currentThread().interrupt();throw new IllegalStateException(e);}jdbc.update("UPDATE transport_schedules SET effective_through=? WHERE id=?",Date.valueOf(today),schedule);});return true;}catch(org.springframework.dao.DataAccessException e){return false;}});
+   var publication=executor.submit(()->{snapshot.await();try{jdbc.update("UPDATE transport_schedule_exceptions SET status='PUBLISHED' WHERE id=?",special);}finally{published.countDown();}return true;});
+   assertThat(publication.get()).isTrue();assertThat(close.get()).isFalse();
+  }
+  assertThat(jdbc.queryForObject("SELECT effective_through FROM transport_schedules WHERE id=?",Date.class,schedule)).isNull();
+ }
+
 }
