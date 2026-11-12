@@ -15,7 +15,7 @@ export const navigation: { group: string; items: NavItem[] }[] = [
   ] },
   { group: 'Services', items: [
     { title: 'Attendance History', path: '/attendance', icon: ClipboardCheck, description: 'Trusted attendance requires an authorized scanner and an actual-trip source; it is not available yet.' },
-    { title: 'Transport Fees', path: '/fees', icon: WalletCards, description: 'Your transport fee information will appear here.' },
+    { title: 'Transport Fees', path: '/fees', icon: WalletCards, description: 'View the fee status recorded by your college.' },
     { title: 'Notifications', path: '/notifications', icon: Bell, description: 'Your transport notifications will appear here.' },
     { title: 'Complaints & Support', path: '/complaints', icon: MessageSquare, description: 'Transport support will be available here.' },
     { title: 'Feedback', path: '/feedback', icon: Star, description: 'Transport feedback will be available here.' },
