@@ -55,3 +55,21 @@ From `backend`:
 The health endpoint reports application health only; it does not check a database. The status and health endpoints are intentionally unauthenticated for this local foundation and must be reviewed before any deployment. The starter page loads Inter from Google Fonts with a system-font fallback; it works without a network connection but falls back to the local font.
 
 See [development notes](docs/development.md) for structure and dependency details.
+
+### Phase 2.8: local fictional notifications
+
+Notifications are read-only for students, except for marking their own notices read. Delivery recipients are captured when a notice is published; refreshing or opening a pass does not record attendance. Attendance History remains unavailable until an authorized scanner and actual-trip source exist.
+
+The optional notice provisioner runs only with the guarded `local` profile, a loopback backend and PostgreSQL connection, and a dedicated database whose name begins `campusride_demo_`. It also requires an active college with a code beginning `FICTIONAL`, and every account in that college must use a fictional `.test` email. It publishes only a fixed, non-sensitive fictional message. It must never be used with real student data.
+
+With a dedicated local database and a fictional, active, approved student already set up as described in the local development documentation, run the backend with the existing local environment variables and these additional values:
+
+```sh
+export CAMPUSRIDE_DEMO_EMAIL='student@example.test'
+export CAMPUSRIDE_NOTICE_AUDIENCE='COLLEGE' # COLLEGE, ROUTE, or STUDENT
+export CAMPUSRIDE_NOTICE_KEY='fictional-notice-001'
+cd backend
+./mvnw spring-boot:run -Dspring-boot.run.arguments=--campusride.provision-notice
+```
+
+For `ROUTE`, the selected student must have a current assignment; the provisioner uses the first current route. The same key and parameters may be retried without duplicating the notice; a conflicting use of the key is rejected. Use a new key for a separate notice. No public publishing endpoint, administrator interface, automatic delivery, or production notification system is provided. Manual Refresh fetches new notices. Published notices and recipient snapshots are permanent; read timestamps preserve the first read.

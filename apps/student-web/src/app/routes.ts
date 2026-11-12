@@ -14,7 +14,7 @@ export const navigation: { group: string; items: NavItem[] }[] = [
     { title: 'Digital Bus Pass', path: '/bus-pass', icon: ScanLine, description: 'Your digital bus pass will appear here.' },
   ] },
   { group: 'Services', items: [
-    { title: 'Attendance History', path: '/attendance', icon: ClipboardCheck, description: 'Your recorded attendance will appear here.' },
+    { title: 'Attendance History', path: '/attendance', icon: ClipboardCheck, description: 'Trusted attendance requires an authorized scanner and an actual-trip source; it is not available yet.' },
     { title: 'Transport Fees', path: '/fees', icon: WalletCards, description: 'Your transport fee information will appear here.' },
     { title: 'Notifications', path: '/notifications', icon: Bell, description: 'Your transport notifications will appear here.' },
     { title: 'Complaints & Support', path: '/complaints', icon: MessageSquare, description: 'Transport support will be available here.' },
