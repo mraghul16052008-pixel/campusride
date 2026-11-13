@@ -77,3 +77,7 @@ The optional “Reduce interface animations” preference is saved only in the c
 ### Phase 2.15: fictional local staff authorization
 
 A separate college-scoped Transport Admin account can access a minimal staff landing page. Administrative transport features are not available. Staff setup, local safeguards, and limitations are described in [Phase 2.15 local staff access](docs/phase-2.15-local-staff.md).
+
+### Phase 2.16: fictional local fleet management
+
+An authorized fictional Transport Admin can view and register college fleet records, record current availability changes, and inspect attributable event history. Fleet codes are internal identifiers, not legal registration information. See [Phase 2.16 local fleet notes](docs/phase-2.16-local-fleet.md) for safeguards and limitations.

@@ -12,7 +12,7 @@ it('shows staff identity and the unavailable state without student navigation',(
  render(<AuthContext.Provider value={auth({staff})}><MemoryRouter><StaffLanding/></MemoryRouter></AuthContext.Provider>)
  expect(screen.getByRole('heading',{name:'Welcome, Fictional staff'})).toBeInTheDocument()
  expect(screen.getByText(/Fictional college · Transport Admin/)).toBeInTheDocument()
- expect(screen.getByText(/not available yet/)).toBeInTheDocument()
+ expect(screen.getByRole('link',{name:'Open fleet'})).toHaveAttribute('href','/staff/fleet')
  expect(screen.queryByRole('link',{name:/dashboard/i})).not.toBeInTheDocument()
 })
 it('denies an authenticated student at the staff route',async()=>{
