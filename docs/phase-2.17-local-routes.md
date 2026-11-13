@@ -1,0 +1,11 @@
+# Phase 2.17: fictional local route management
+
+This feature is for local development with fictional accounts and a dedicated `campusride_demo_...` PostgreSQL database. Follow the existing [staff setup](phase-2.15-local-staff.md) and [transport setup](phase-2.4-local-development.md); preserve their loopback, `.test` account, private outbox, and no-pending-migrations safeguards. Do not use real student or staff information. Start the backend without provisioning arguments first so Flyway can apply V17.
+
+Transport Admins can inspect their own college's routes and create a route from two to 100 ordered stops. New routes require Inbound or Outbound direction, may reuse active stops belonging to that college, and may create new stops in the same transaction. Existing routes have no inferred direction and appear as “Direction not recorded.”
+
+New route and stop codes are trimmed and uppercased. V17 refuses existing normalized route or stop code collisions rather than changing records. Route creation, ordered stops, authenticated staff event, and idempotency record commit together. The same idempotency key and normalized request return the original route; a different request with the same key conflicts. The stored sequence and stop identities for staff-created routes are protected against modification. Route and stop deletion is unavailable. Existing assigned and scheduled route definitions retain their previous protections.
+
+A recorded Active route does not mean a schedule has been published or a bus has operated. Creation does not assign students, change their stops, publish or cancel schedules, issue notifications, or create trips or attendance. Assignment and schedule references to a route with a recorded direction must match it; legacy routes with unknown direction retain prior behavior.
+
+Creation history identifies the staff account that created a route. Earlier local provisioner data is not backfilled with invented staff attribution. An owner or superuser of PostgreSQL can bypass ordinary audit and integrity protections; production database roles, staff management, event retention, route corrections, assignment management, and schedule operations require separate authorization and design. Never commit credentials or local outbox messages.

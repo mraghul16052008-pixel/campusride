@@ -81,3 +81,7 @@ A separate college-scoped Transport Admin account can access a minimal staff lan
 ### Phase 2.16: fictional local fleet management
 
 An authorized fictional Transport Admin can view and register college fleet records, record current availability changes, and inspect attributable event history. Fleet codes are internal identifiers, not legal registration information. See [Phase 2.16 local fleet notes](docs/phase-2.16-local-fleet.md) for safeguards and limitations.
+
+### Phase 2.17: fictional local route management
+
+An authorized fictional Transport Admin can inspect college routes and create a new direction-specific route with ordered college stops. Creation does not assign students or publish schedules. See [Phase 2.17 local route notes](docs/phase-2.17-local-routes.md).

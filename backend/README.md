@@ -11,3 +11,5 @@ See the [Phase 2.7 local digital-pass notes](../docs/phase-2.7-local-development
 See the [Phase 2.15 local staff notes](../docs/phase-2.15-local-staff.md) for the isolated staff identity foundation and fictional provisioning safeguards.
 
 See the [Phase 2.16 local fleet notes](../docs/phase-2.16-local-fleet.md) for fleet identity, audit, concurrency, and fictional testing boundaries.
+
+See the [Phase 2.17 local route notes](../docs/phase-2.17-local-routes.md) for direction, immutability, audit, and fictional testing boundaries.
