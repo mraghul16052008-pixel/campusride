@@ -15,14 +15,17 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
+import com.campusride.staff.StaffIdentityStore;
+import com.campusride.staff.StaffPrincipal;
+import com.campusride.staff.StaffAuthController;
 
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
     private final IdentityStore store; private final PasswordEncoder passwords; private final TokenService tokens;
-    private final String dummyHash; private final LocalSessionRegistry sessions;
-    public AuthController(IdentityStore store, PasswordEncoder passwords, TokenService tokens, LocalSessionRegistry sessions) {
-        this.store=store; this.passwords=passwords; this.tokens=tokens; this.sessions=sessions; this.dummyHash=passwords.encode("not-a-real-campusride-password-483920");
+    private final String dummyHash; private final LocalSessionRegistry sessions; private final StaffIdentityStore staff;
+    public AuthController(IdentityStore store, PasswordEncoder passwords, TokenService tokens, LocalSessionRegistry sessions, StaffIdentityStore staff) {
+        this.store=store; this.passwords=passwords; this.tokens=tokens; this.sessions=sessions; this.staff=staff; this.dummyHash=passwords.encode("not-a-real-campusride-password-483920");
     }
     record LoginRequest(String email, String password) {}
     record EmailRequest(String email) {}
@@ -34,7 +37,7 @@ public class AuthController {
         if (email.length()>254 || password == null || password.length()>1024) return ResponseEntity.status(401).body(Map.of("code","INVALID_CREDENTIALS"));
         var account=store.byEmail(email); boolean matches=passwords.matches(password, account.map(IdentityStore.Account::passwordHash).orElse(dummyHash));
         if (!matches || account.isEmpty()) return ResponseEntity.status(401).body(Map.of("code","INVALID_CREDENTIALS"));
-        var a=account.get(); req.getSession(true); req.changeSessionId();
+        var a=account.get(); var old=req.getSession(false); if(old!=null) old.invalidate(); SecurityContextHolder.clearContext();
         var context=SecurityContextHolder.createEmptyContext();
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(new PrincipalState(a.id(),a.sessionVersion()), null, List.of(new SimpleGrantedAuthority("ROLE_STUDENT"))));
         SecurityContextHolder.setContext(context); new HttpSessionSecurityContextRepository().saveContext(context, req, res); sessions.register(a.id(), req.getSession());
@@ -43,6 +46,10 @@ public class AuthController {
     private Map<String,Object> profile(IdentityStore.Account a) { return Map.of("email",a.email(),"name",a.name(),"studentNumber",a.studentNumber(),"collegeId",a.collegeId().toString(),"role","STUDENT"); }
     @GetMapping("/me") public Map<String,Object> me(org.springframework.security.core.Authentication auth) {
         var principal=(PrincipalState) auth.getPrincipal(); return profile(store.byId(principal.userId()).orElseThrow());
+    }
+    @GetMapping("/session") public ResponseEntity<?> session(org.springframework.security.core.Authentication auth) {
+        Object p=auth.getPrincipal(); Object body=p instanceof PrincipalState s ? profile(store.byId(s.userId()).orElseThrow()) : StaffAuthController.profile(staff.byId(((StaffPrincipal)p).staffId()).orElseThrow());
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(body);
     }
     @PostMapping("/logout") public ResponseEntity<Void> logout(HttpServletRequest req, HttpServletResponse res) {
         var session=req.getSession(false); if (session!=null) session.invalidate(); SecurityContextHolder.clearContext();

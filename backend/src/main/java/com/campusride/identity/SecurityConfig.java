@@ -15,29 +15,35 @@ import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.web.filter.OncePerRequestFilter;
+import com.campusride.staff.StaffIdentityStore;
+import com.campusride.staff.StaffPrincipal;
 
 @Configuration
 public class SecurityConfig {
     @Bean PasswordEncoder passwordEncoder() { return Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8(); }
-    @Bean SecurityFilterChain security(HttpSecurity http, IdentityStore store) throws Exception {
-        http.authorizeHttpRequests(a -> a.requestMatchers("/api/v1/auth/csrf", "/api/v1/auth/login", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password", "/api/v1/auth/activate", "/api/v1/system/status", "/actuator/health").permitAll().anyRequest().authenticated())
+    @Bean SecurityFilterChain security(HttpSecurity http, IdentityStore store, StaffIdentityStore staff) throws Exception {
+        http.authorizeHttpRequests(a -> a.requestMatchers("/api/v1/auth/csrf", "/api/v1/auth/login", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password", "/api/v1/auth/activate", "/api/v1/staff/auth/login", "/api/v1/staff/auth/forgot-password", "/api/v1/staff/auth/reset-password", "/api/v1/staff/auth/activate", "/api/v1/system/status", "/actuator/health").permitAll()
+            .requestMatchers("/api/v1/auth/logout", "/api/v1/auth/session").authenticated()
+            .requestMatchers("/api/v1/staff/**").hasRole("TRANSPORT_ADMIN")
+            .anyRequest().hasRole("STUDENT"))
             .httpBasic(b -> b.disable()).formLogin(f -> f.disable()).logout(l -> l.disable())
             .exceptionHandling(e -> e.authenticationEntryPoint((req, res, ex) -> error(res, 401, "UNAUTHENTICATED"))
                 .accessDeniedHandler((req, res, ex) -> error(res, 403, ex instanceof org.springframework.security.web.csrf.CsrfException ? "CSRF_INVALID" : "FORBIDDEN")))
             .addFilterBefore(new RateLimitFilter(), AnonymousAuthenticationFilter.class)
-            .addFilterAfter(new CurrentAccountFilter(store), AnonymousAuthenticationFilter.class);
+            .addFilterAfter(new CurrentAccountFilter(store,staff), AnonymousAuthenticationFilter.class);
         return http.build();
     }
     static void error(HttpServletResponse response, int status, String code) throws IOException {
         response.setStatus(status); response.setContentType("application/json"); response.getWriter().write("{\"code\":\"" + code + "\"}");
     }
     static class CurrentAccountFilter extends OncePerRequestFilter {
-        private final IdentityStore store;
-        CurrentAccountFilter(IdentityStore store) { this.store = store; }
+        private final IdentityStore store; private final StaffIdentityStore staff;
+        CurrentAccountFilter(IdentityStore store, StaffIdentityStore staff) { this.store = store; this.staff=staff; }
         @Override protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException {
             var auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
-                if (!(auth.getPrincipal() instanceof PrincipalState p) || store.byId(p.userId()).filter(a -> a.sessionVersion() == p.sessionVersion()).isEmpty()) {
+                boolean valid = auth.getPrincipal() instanceof PrincipalState p ? store.byId(p.userId()).filter(a -> a.sessionVersion() == p.sessionVersion()).isPresent() && auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_STUDENT")) : auth.getPrincipal() instanceof StaffPrincipal sp && staff.byId(sp.staffId()).filter(a->a.sessionVersion()==sp.sessionVersion()).isPresent() && auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_TRANSPORT_ADMIN"));
+                if (!valid) {
                     SecurityContextHolder.clearContext();
                     var session = req.getSession(false); if (session != null) session.invalidate();
                     if (req.getRequestURI().equals("/api/v1/system/status") || req.getRequestURI().equals("/actuator/health")) { chain.doFilter(req, res); return; }

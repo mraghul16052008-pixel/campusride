@@ -7,3 +7,5 @@ See the [Phase 2.4 local setup](../docs/phase-2.4-local-development.md) for tran
 See the [Phase 2.6 local schedule setup](../docs/phase-2.6-local-development.md) for planned schedules and fictional exceptions.
 
 See the [Phase 2.7 local digital-pass notes](../docs/phase-2.7-local-development.md) for credential lifecycle and verification boundaries.
+
+See the [Phase 2.15 local staff notes](../docs/phase-2.15-local-staff.md) for the isolated staff identity foundation and fictional provisioning safeguards.

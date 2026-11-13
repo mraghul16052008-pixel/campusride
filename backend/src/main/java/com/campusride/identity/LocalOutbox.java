@@ -35,7 +35,7 @@ public class LocalOutbox {
         if (!attrs.owner().getName().equals(System.getProperty("user.name")) || !attrs.permissions().equals(PosixFilePermissions.fromString("rwx------"))) throw new IllegalStateException("Outbox directory must be owned by the current user and mode 0700");
     }
     public void deliver(String kind, String email, String token) throws IOException {
-        String path = kind.equals("activation") ? "/activate" : "/reset-password";
+        String path = switch (kind) { case "activation" -> "/activate"; case "reset" -> "/reset-password"; case "staff-activation" -> "/staff/activate"; case "staff-reset" -> "/staff/reset-password"; default -> throw new IllegalArgumentException("Unknown delivery type"); };
         String message = "Local demonstration delivery\nTo: " + email + "\n" + frontendOrigin + path + "?token=" + token + "\n";
         var file = directory.resolve(UUID.randomUUID() + ".txt");
         try (var channel = Files.newByteChannel(file, java.util.Set.of(StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE), PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))) {

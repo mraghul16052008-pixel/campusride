@@ -2,7 +2,7 @@
 
 CampusRide provides a locally developed student portal for official college buses. Students can view college-controlled assignments, routes and **planned** schedules, a short-lived digital pass, notices, fee status, complaints, feedback, lost reports, and their read-only profile. Schedules do not establish that a trip is operating. The QR pass is not proof of boarding; Attendance History remains unavailable until trusted trip and authorized scanner data exist. Fee status is informational and payments occur outside CampusRide. Complaint and Lost & Found office updates are fictional local demonstrations, not a real staffed service.
 
-This setup is for local development with fictional data, not production deployment. It has no live GPS, production email delivery, scanner, attendance, online payments, or staff portal.
+This setup is for local development with fictional data, not production deployment. It has no live GPS, production email delivery, scanner, attendance, online payments, or operational staff-management interface.
 
 ## Local prerequisites and startup
 
@@ -73,3 +73,7 @@ This local mechanism must not be used with real student data. Database owners ca
 The Profile page displays read-only information from the authenticated college-controlled account. Ask the college office to correct official details; approval for student access does not imply a bus assignment. Settings provides the existing sign-out and password recovery flows. Recovery in local development uses the guarded local outbox and is not production email delivery.
 
 The optional “Reduce interface animations” preference is saved only in the current browser on this device. It contains no account or student information. When browser storage is blocked, the selection applies until reload. The operating system's reduced-motion preference is always respected.
+
+### Phase 2.15: fictional local staff authorization
+
+A separate college-scoped Transport Admin account can access a minimal staff landing page. Administrative transport features are not available. Staff setup, local safeguards, and limitations are described in [Phase 2.15 local staff access](docs/phase-2.15-local-staff.md).

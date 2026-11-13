@@ -27,7 +27,7 @@ class LocalProvisioningSafetyTest {
   String url=actual.getProperty("spring.datasource.url"); String user=actual.getProperty("spring.datasource.username"); String password=actual.getProperty("spring.datasource.password","");
   String wrong=url.substring(0,url.lastIndexOf('/')+1)+"postgres";
   var env=new MockEnvironment().withProperty("server.address","127.0.0.1").withProperty("spring.datasource.url",wrong);env.setActiveProfiles("local");
-  for(String flag:new String[]{"--campusride.provision","--campusride.provision-transport","--campusride.provision-schedule"}) {
+  for(String flag:new String[]{"--campusride.provision","--campusride.provision-transport","--campusride.provision-schedule","--campusride.provision-staff"}) {
    Flyway flyway=Flyway.configure().dataSource(wrong,user,password).load();
    assertThatThrownBy(()->new LocalDemoSafety().fictionalProvisioningPreflight(new DefaultApplicationArguments(flag),env).migrate(flyway)).hasMessageContaining("Dedicated fictional database");
    try(var conn=flyway.getConfiguration().getDataSource().getConnection();var q=conn.createStatement();var rows=q.executeQuery("SELECT to_regclass('public.flyway_schema_history')")) {rows.next();assertThat(rows.getString(1)).isNull();}catch(java.sql.SQLException e){throw new IllegalStateException(e);}
