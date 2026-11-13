@@ -1,60 +1,18 @@
-> For the current transport foundation and local setup, see [Phase 2.4 local development](docs/phase-2.4-local-development.md). The foundation instructions below are historical.
+# CampusRide — local student portal
 
-> Phase 2.3 changes the prerequisites and startup process. Follow the [current local identity setup](docs/phase-2.3-local-development.md); the Phase 2.1 instructions below are historical and do not start the current backend by themselves.
+CampusRide provides a locally developed student portal for official college buses. Students can view college-controlled assignments, routes and **planned** schedules, a short-lived digital pass, notices, fee status, complaints, feedback, lost reports, and their read-only profile. Schedules do not establish that a trip is operating. The QR pass is not proof of boarding; Attendance History remains unavailable until trusted trip and authorized scanner data exist. Fee status is informational and payments occur outside CampusRide. Complaint and Lost & Found office updates are fictional local demonstrations, not a real staffed service.
 
-# CampusRide — local development
+This setup is for local development with fictional data, not production deployment. It has no live GPS, production email delivery, scanner, attendance, online payments, or staff portal.
 
-A minimal local foundation for the future college transportation student website. It contains a React starter page and Spring Boot service. It does not implement authentication, tenant isolation, a database, student accounts, transport services, or production deployment.
+## Local prerequisites and startup
 
-## Prerequisites
+Install Java 21, Node.js 24/npm, PostgreSQL with the `btree_gist` extension available, and use a **dedicated fictional database** named `campusride_demo_...`. Use a separate isolated database for tests: tests write fictional records. Never use real student data. The local identity setup in [Phase 2.3 local development](docs/phase-2.3-local-development.md) explains database creation, fictional account activation and the private outbox.
 
-- Java 21 JDK (`java -version`).
-- Node.js 24 and npm (verified with Node 24.20.0 and npm 12.2.0).
-- Internet access for first-time dependency and Maven Wrapper downloads.
+Set backend environment values for `SPRING_PROFILES_ACTIVE=local`, `CAMPUSRIDE_DB_URL` (loopback PostgreSQL), `CAMPUSRIDE_DB_USER`, `CAMPUSRIDE_DB_PASSWORD`, `CAMPUSRIDE_COOKIE_SECURE=false` for local HTTP only, and `CAMPUSRIDE_OUTBOX_DIR` (an owned private `0700` directory outside the repository). Set `CAMPUSRIDE_FRONTEND_ORIGIN` to the exact loopback HTTP origin used by Vite, such as `http://localhost:5173`; this is also the default. Choose a port from 1024–65535, without a path, credentials, query, or fragment. Outbox messages contain sensitive activation and recovery links.
 
-No separate Maven or PostgreSQL installation is required. The Maven Wrapper uses Maven 3.9.16. The frontend lockfile records exact installed npm versions; Spring Boot 4.0.9 manages backend dependency versions through its parent POM.
+Start the backend from `backend` with `./mvnw spring-boot:run` and the frontend from `apps/student-web` with `npm ci` followed by `npm run dev`. Vite proxies `/api` to the local backend. Follow the linked local setup for fictional provisioning; its guards require a fictional college code beginning `FICTIONAL` and exclusively `.test` accounts. The backend applies Flyway migrations on ordinary startup. Start it once without any provisioning flag before running a fictional provisioner; provisioning refuses databases with pending migrations.
 
-## Run locally
-
-In one terminal:
-
-```sh
-cd backend
-./mvnw spring-boot:run
-```
-
-On Windows use `mvnw.cmd spring-boot:run`. The backend listens on http://localhost:8080. The non-sensitive status endpoint is http://localhost:8080/api/v1/system/status and the basic health endpoint is http://localhost:8080/actuator/health.
-
-In another terminal:
-
-```sh
-cd apps/student-web
-npm ci
-npm run dev
-```
-
-Open the local address printed by Vite (normally http://localhost:5173). The starter page displays whether it can reach the backend. Vite proxies `/api` requests to `localhost:8080` during development. The proxy is development-only; a production integration has not been configured. If the backend is down, the page reports it as unavailable. Refresh after restarting the backend.
-
-## Verify
-
-From `apps/student-web`:
-
-```sh
-npm run test
-npm run typecheck
-npm run lint
-npm run build
-```
-
-From `backend`:
-
-```sh
-./mvnw test
-```
-
-The health endpoint reports application health only; it does not check a database. The status and health endpoints are intentionally unauthenticated for this local foundation and must be reviewed before any deployment. The starter page loads Inter from Google Fonts with a system-font fallback; it works without a network connection but falls back to the local font.
-
-See [development notes](docs/development.md) for structure and dependency details.
+For verification, run `npm run test`, `npm run typecheck`, `npm run lint`, and `npm run build` from `apps/student-web`, and `./mvnw test` from `backend` with a **separate dedicated fictional test database and outbox**. See [development notes](docs/development.md) for additional context. Never commit credentials or outbox messages.
 
 ### Phase 2.8: local fictional notifications
 

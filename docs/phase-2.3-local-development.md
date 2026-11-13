@@ -4,7 +4,7 @@ This identity implementation is **local development only**. It requires the `loc
 
 ## Prerequisites and database
 
-Install Java 21, Node 24/npm, and PostgreSQL independently. Create a new, empty PostgreSQL database and a dedicated database user through your local PostgreSQL administrator. Do not point these commands at a database containing other applications or real data. The backend applies versioned Flyway migrations on startup; Hibernate does not create or update tables. Use a **separate empty database** for tests: the tests insert fictional records and do not delete the test database.
+Install Java 21, Node 24/npm, and PostgreSQL independently. Create a new, empty PostgreSQL database named `campusride_demo_...` and a dedicated database user through your local PostgreSQL administrator. Do not point these commands at a database containing other applications or real data. The backend applies versioned Flyway migrations on startup; Hibernate does not create or update tables. Use a **separate empty database** for tests: the tests insert fictional records and do not delete the test database.
 
 Set the following environment variables in the backend terminal (values are environment-specific; do not commit them):
 
@@ -16,6 +16,8 @@ export CAMPUSRIDE_DB_USER='YOUR_LOCAL_DATABASE_USER'
 read -r -s CAMPUSRIDE_DB_PASSWORD; export CAMPUSRIDE_DB_PASSWORD
 export CAMPUSRIDE_COOKIE_SECURE=false
 export CAMPUSRIDE_OUTBOX_DIR='/absolute/path/to/private/campusride-outbox'
+# Optional; must be the exact loopback origin used by your frontend (default shown):
+export CAMPUSRIDE_FRONTEND_ORIGIN='http://localhost:5173'
 ```
 
 The outbox must be owned by the current user, not be a symbolic link, and have directory mode `0700`; files are created with mode `0600`. Create its parent directory if necessary. Keep it outside the project and do not share or commit it. It contains live, single-use activation and reset links. Delete generated messages through your normal local file management when no longer needed. The local server is bound to `127.0.0.1`; access it only from the same machine.
@@ -30,13 +32,13 @@ On Windows use `mvnw.cmd`, though the current outbox implementation requires POS
 
 ## Provision a fictional student
 
-Provisioning is a local-profile startup action, not an HTTP endpoint. Stop any already running backend first. Set these variables using fictional values: `CAMPUSRIDE_DEMO_EMAIL` (must end in `.test`), `CAMPUSRIDE_DEMO_COLLEGE_CODE`, `CAMPUSRIDE_DEMO_COLLEGE_NAME`, `CAMPUSRIDE_DEMO_NAME`, and `CAMPUSRIDE_DEMO_STUDENT_NUMBER`. Do not use real student data. Then, from `backend`:
+Provisioning is a local-profile startup action, not an HTTP endpoint. First start the backend without any provisioning flag to migrate the dedicated fictional database, then stop that backend. Provisioning refuses a database with pending migrations before writing anything. Set these variables using fictional values: `CAMPUSRIDE_DEMO_EMAIL` (must end in `.test`), `CAMPUSRIDE_DEMO_COLLEGE_CODE` (must start with `FICTIONAL`), `CAMPUSRIDE_DEMO_COLLEGE_NAME`, `CAMPUSRIDE_DEMO_NAME`, and `CAMPUSRIDE_DEMO_STUDENT_NUMBER`. Do not use real student data. Then, from `backend`:
 
 ```sh
 ./mvnw spring-boot:run -Dspring-boot.run.arguments=--campusride.provision
 ```
 
-The command starts the server and provisions once. Open the activation link in the private outbox, set a password of 12–1024 characters, and sign in. Stop the server and subsequently start it **without** the provisioning argument; repeating the provisioning command with the same email fails its uniqueness constraint. Existing college codes are reused, but student numbers are unique within a college.
+The command starts the server and provisions once. Open the activation link in the private outbox, set a password of 12–1024 characters, and sign in. Stop the server and subsequently start it **without** the provisioning argument; repeating the provisioning command with the same email fails its uniqueness constraint. Existing fictional college codes are reused only when all college accounts use `.test` emails; student numbers are unique within a college.
 
 A recovery request writes another link to the local outbox. Responses are generic. Links are valid for 24 hours for activation and 30 minutes for reset, are single-use, and must be treated as secrets. The frontend removes the token query string from the current address after loading the form; treat browser history, logs, and outbox files as sensitive regardless.
 

@@ -10,27 +10,30 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
 @Profile("local")
 public class LocalTransportProvisioning implements ApplicationRunner {
-    private final JdbcTemplate jdbc; private final TransactionTemplate transactions;
+    private final JdbcTemplate jdbc; private final TransactionTemplate transactions; private final Environment env;
     // Requiring this guarded local-only bean enforces the existing local profile and loopback checks.
-    public LocalTransportProvisioning(JdbcTemplate jdbc, TransactionTemplate transactions, LocalOutbox localOnly) { this.jdbc=jdbc; this.transactions=transactions; }
+    public LocalTransportProvisioning(JdbcTemplate jdbc, TransactionTemplate transactions, LocalOutbox localOnly, Environment env) { this.jdbc=jdbc; this.transactions=transactions; this.env=env; }
     @Override public void run(ApplicationArguments args) {
         if (!args.containsOption("campusride.provision-transport")) return;
         String email=required("CAMPUSRIDE_DEMO_EMAIL").strip().toLowerCase(Locale.ROOT);
         String zone=required("CAMPUSRIDE_DEMO_TIMEZONE");
-        if (!email.endsWith(".test") || !email.contains("@") || !ZoneId.getAvailableZoneIds().contains(zone)) throw new IllegalArgumentException("A fictional .test account and valid IANA time zone are required");
+        if (!LocalDemoSafety.fictionalEmail(email) || !ZoneId.getAvailableZoneIds().contains(zone)) throw new IllegalArgumentException("A fictional .test account and valid IANA time zone are required");
         transactions.executeWithoutResult(tx -> {
+            LocalDemoSafety.requireDatabase(jdbc);
             var students=jdbc.query("""
                 SELECT s.id,s.college_id,c.timezone FROM student_profiles s JOIN users u ON u.id=s.user_id AND u.college_id=s.college_id
                 JOIN colleges c ON c.id=s.college_id WHERE u.email=? AND s.eligibility='APPROVED' AND c.status='ACTIVE' AND u.status IN ('ACTIVE','PENDING')
                 """,(rs,n)->new Student(rs.getObject("id",UUID.class),rs.getObject("college_id",UUID.class),rs.getString("timezone")),email);
             if (students.size()!=1) throw new IllegalArgumentException("No approved fictional student found");
             Student student=students.getFirst();
+            LocalDemoSafety.requireCollege(jdbc,student.college());
             if(student.timezone()!=null && !student.timezone().equals(zone)) throw new IllegalArgumentException("College already has a different time zone");
             jdbc.update("UPDATE colleges SET timezone=? WHERE id=? AND timezone IS NULL",zone,student.college());
             String suffix=UUID.randomUUID().toString().substring(0,8);
@@ -53,5 +56,5 @@ public class LocalTransportProvisioning implements ApplicationRunner {
             """,UUID.randomUUID(),student.college(),student.id(),bus,route,firstRouteStop,lastRouteStop,direction,Date.valueOf(LocalDate.now(ZoneId.of(zone))));
     }
     private record Student(UUID id,UUID college,String timezone) {}
-    private static String required(String name) {String value=System.getenv(name);if(value==null||value.isBlank())throw new IllegalArgumentException("Missing "+name);return value;}
+    private String required(String name) {String value=env.getProperty(name);if(value==null||value.isBlank())throw new IllegalArgumentException("Missing "+name);return value;}
 }

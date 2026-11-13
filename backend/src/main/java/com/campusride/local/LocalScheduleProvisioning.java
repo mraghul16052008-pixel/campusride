@@ -12,20 +12,22 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
 @Profile("local")
 public class LocalScheduleProvisioning implements ApplicationRunner {
- private final JdbcTemplate jdbc; private final TransactionTemplate transactions;
- public LocalScheduleProvisioning(JdbcTemplate jdbc,TransactionTemplate transactions,LocalOutbox localOnly) { this.jdbc=jdbc;this.transactions=transactions; }
+ private final JdbcTemplate jdbc; private final TransactionTemplate transactions; private final Environment env;
+ public LocalScheduleProvisioning(JdbcTemplate jdbc,TransactionTemplate transactions,LocalOutbox localOnly,Environment env) { this.jdbc=jdbc;this.transactions=transactions;this.env=env; }
  private record Row(UUID college,UUID route,UUID first,UUID last,String direction,String timezone) {}
  @Override public void run(ApplicationArguments args) {
   if (!args.containsOption("campusride.provision-schedule")) return;
-  String email=System.getenv("CAMPUSRIDE_DEMO_EMAIL"); String mode=System.getenv().getOrDefault("CAMPUSRIDE_DEMO_SCHEDULE_MODE","NORMAL").toUpperCase(Locale.ROOT);
-  if(email==null || !email.toLowerCase(Locale.ROOT).endsWith(".test") || !java.util.Set.of("NORMAL","CLOSURE","CANCELLED","SPECIAL").contains(mode)) throw new IllegalArgumentException("Fictional .test account and valid demonstration mode required");
+  String email=env.getProperty("CAMPUSRIDE_DEMO_EMAIL"); String mode=env.getProperty("CAMPUSRIDE_DEMO_SCHEDULE_MODE","NORMAL").toUpperCase(Locale.ROOT);
+  if(email==null || !LocalDemoSafety.fictionalEmail(email.toLowerCase(Locale.ROOT)) || !java.util.Set.of("NORMAL","CLOSURE","CANCELLED","SPECIAL").contains(mode)) throw new IllegalArgumentException("Fictional .test account and valid demonstration mode required");
   transactions.executeWithoutResult(tx->{
+   LocalDemoSafety.requireDatabase(jdbc);
    var rows=jdbc.query("""
     SELECT a.college_id,a.route_id,a.boarding_route_stop_id,a.alighting_route_stop_id,a.direction,c.timezone
     FROM student_bus_assignments a JOIN student_profiles p ON p.id=a.student_profile_id AND p.college_id=a.college_id
@@ -38,7 +40,7 @@ public class LocalScheduleProvisioning implements ApplicationRunner {
       AND (a.valid_through IS NULL OR a.valid_through >= (now() AT TIME ZONE c.timezone)::date)
     """,(rs,n)->new Row(rs.getObject(1,UUID.class),rs.getObject(2,UUID.class),rs.getObject(3,UUID.class),rs.getObject(4,UUID.class),rs.getString(5),rs.getString(6)),email.toLowerCase(Locale.ROOT));
    if(rows.isEmpty()) throw new IllegalArgumentException("No current fictional assignments found");
-   Row first=rows.getFirst(); if(!ZoneId.getAvailableZoneIds().contains(first.timezone())) throw new IllegalArgumentException("Invalid college time zone");
+   Row first=rows.getFirst(); LocalDemoSafety.requireCollege(jdbc,first.college()); if(!ZoneId.getAvailableZoneIds().contains(first.timezone())) throw new IllegalArgumentException("Invalid college time zone");
    LocalDate today=LocalDate.now(ZoneId.of(first.timezone()));
    for(Row row:rows) {
     UUID schedule=UUID.randomUUID(); jdbc.update("INSERT INTO transport_schedules(id,college_id,route_id,direction,effective_from) VALUES(?,?,?,?,?)",schedule,row.college(),row.route(),row.direction(),Date.valueOf(today));

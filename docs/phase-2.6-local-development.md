@@ -21,3 +21,5 @@ Published schedules require at least one service day and one explicitly provided
 Resolution order is college closure, route-direction exception, normal weekly schedule, then no service. Special schedules require an applicable published version and may apply on a normally non-service day. A closure takes precedence over any exception. No actual-trip records, live status, GPS, ETAs, or student-controlled service date are provided. Daylight-saving ambiguity is not resolved to an instant; displayed values are planned local wall times.
 
 Run backend `./mvnw test` against an isolated test database, and `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build` in `apps/student-web`. Tests insert fictional records. The prior local-only authentication, session, and security limitations still apply.
+
+Provisioning also requires a dedicated `campusride_demo_...` database, an active college code starting with `FICTIONAL`, and exclusively fictional `.test` accounts in that college.
