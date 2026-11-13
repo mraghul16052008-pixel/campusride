@@ -22,8 +22,8 @@ export const navigation: { group: string; items: NavItem[] }[] = [
     { title: 'Lost & Found', path: '/lost-found', icon: Search, description: 'Lost and found services will appear here.' },
   ] },
   { group: 'Account', items: [
-    { title: 'Profile', path: '/profile', icon: UserRound, description: 'Your profile will appear here.' },
-    { title: 'Settings', path: '/settings', icon: Settings, description: 'Your account settings will appear here.' },
+    { title: 'Profile', path: '/profile', icon: UserRound, description: 'View your college-maintained profile.' },
+    { title: 'Settings', path: '/settings', icon: Settings, description: 'Manage account security and accessibility.' },
   ] },
 ]
 export const studentPages = navigation.flatMap(group => group.items)

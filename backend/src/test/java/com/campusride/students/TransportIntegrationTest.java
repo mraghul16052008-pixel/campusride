@@ -59,6 +59,22 @@ class TransportIntegrationTest {
   String body="{\"email\":\""+f.email()+"\",\"password\":\"fictional passphrase for tests\"}";
   assertThat(request(client,"POST","/api/v1/auth/login",body,m.group(1)).statusCode()).isEqualTo(200);return client;
  }
+ @Test void profileIsPrivateNoStoreAndReadOnly() throws Exception {
+  Fixture first=fixture(2), second=fixture(2);
+  jdbc.update("UPDATE student_profiles SET display_name='First Fictional Student' WHERE id=?",first.profile());
+  jdbc.update("UPDATE student_profiles SET display_name='Second Fictional Student' WHERE id=?",second.profile());
+  HttpClient client=login(first);
+  assertThat(request(HttpClient.newHttpClient(),"GET","/api/v1/students/me",null,null).statusCode()).isEqualTo(401);
+  var profile=request(client,"GET","/api/v1/students/me?studentId="+second.profile()+"&collegeId="+second.college(),null,null);
+  assertThat(profile.statusCode()).isEqualTo(200);assertThat(profile.body()).contains("First Fictional Student").doesNotContain("Second Fictional Student");
+  assertThat(profile.headers().firstValue("cache-control")).hasValueSatisfying(v->assertThat(v).contains("no-store"));
+  assertThat(request(client,"PATCH","/api/v1/students/me","{\"name\":\"Changed\"}",null).statusCode()).isEqualTo(403);
+  var token=Pattern.compile("\\\"token\\\":\\\"([^\\\"]+)\\\"").matcher(request(client,"GET","/api/v1/auth/csrf",null,null).body());assertThat(token.find()).isTrue();
+  assertThat(request(client,"PATCH","/api/v1/students/me","{\"name\":\"Changed\"}",token.group(1)).statusCode()).isEqualTo(405);
+  assertThat(jdbc.queryForObject("SELECT display_name FROM student_profiles WHERE id=?",String.class,first.profile())).isEqualTo("First Fictional Student");
+  jdbc.update("UPDATE student_profiles SET eligibility='REVOKED' WHERE id=?",first.profile());
+  assertThat(request(client,"GET","/api/v1/students/me",null,null).statusCode()).isEqualTo(401);
+ }
  @Test void tenantConstraintsAndHistory() {
   Fixture a=fixture(3), b=fixture(3);LocalDate today=LocalDate.now(ZoneOffset.UTC);
   assertThatThrownBy(()->assign(a,a.profile(),b.bus(),a.route(),a.first(),a.last(),"INBOUND",today,null)).isInstanceOf(DataIntegrityViolationException.class);

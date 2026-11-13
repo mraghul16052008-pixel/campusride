@@ -31,7 +31,7 @@ describe('student dashboard', () => {
   expect(screen.getAllByText('Alight here')).toHaveLength(2)
   const link = screen.getByRole('link', { name: /My Bus: view your full route/ }); link.focus()
   expect(link).toHaveFocus(); expect(link).toHaveAttribute('href', '/my-bus')
-  expect(screen.getByRole('link', { name: /Profile: not available yet/i })).toHaveAttribute('href', '/profile')
+  expect(screen.getByRole('link', { name: /Profile: view your official information/i })).toHaveAttribute('href', '/profile')
   expect(fetcher).toHaveBeenCalledTimes(2)
  })
  it('provides missing and unavailable states without hiding official assignments', async () => {

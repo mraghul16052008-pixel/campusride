@@ -16,12 +16,14 @@ import { ComplaintsPage } from '../features/complaints/ComplaintsPage'
 import { ComplaintDetailPage } from '../features/complaints/ComplaintDetailPage'
 import { TransportFeesPage } from '../features/fees/TransportFeesPage'
 import { NotificationsPage } from '../features/notifications/NotificationsPage'
+import { ProfilePage } from '../features/profile/ProfilePage'
+import { SettingsPage } from '../features/settings/SettingsPage'
 import { MyBusPage } from '../features/my-bus/MyBusPage'
 import { ProtectedRoute } from '../features/auth/ProtectedRoute'
 import { LoginPage, ForgotPasswordPage, PasswordTokenPage } from '../features/auth/AuthPages'
 export const routeDefinitions = [
  { path: '/', element: <FoundationPage/> },
- { element: <ProtectedRoute/>, children: [{ element: <StudentLayout/>, children: [...studentPages.map(page => ({ path: page.path, element: page.path === '/lost-found' ? <LostReportsPage/> : page.path === '/feedback' ? <FeedbackPage/> : page.path === '/complaints' ? <ComplaintsPage/> : page.path === '/fees' ? <TransportFeesPage/> : page.path === '/notifications' ? <NotificationsPage/> : page.path === '/my-bus' ? <MyBusPage/> : page.path === '/dashboard' ? <DashboardPage/> : page.path === '/route-stops' ? <RouteStopsPage/> : page.path === '/schedule' ? <TransportSchedulePage/> : page.path === '/bus-pass' ? <DigitalBusPassPage/> : <PlaceholderPage title={page.title} description={page.description}/> })), {path:'/complaints/:reference',element:<ComplaintDetailPage/>}, {path:'/lost-found/:reference',element:<LostReportDetailPage/>}] }] },
+ { element: <ProtectedRoute/>, children: [{ element: <StudentLayout/>, children: [...studentPages.map(page => ({ path: page.path, element: page.path === '/profile' ? <ProfilePage/> : page.path === '/settings' ? <SettingsPage/> : page.path === '/lost-found' ? <LostReportsPage/> : page.path === '/feedback' ? <FeedbackPage/> : page.path === '/complaints' ? <ComplaintsPage/> : page.path === '/fees' ? <TransportFeesPage/> : page.path === '/notifications' ? <NotificationsPage/> : page.path === '/my-bus' ? <MyBusPage/> : page.path === '/dashboard' ? <DashboardPage/> : page.path === '/route-stops' ? <RouteStopsPage/> : page.path === '/schedule' ? <TransportSchedulePage/> : page.path === '/bus-pass' ? <DigitalBusPassPage/> : <PlaceholderPage title={page.title} description={page.description}/> })), {path:'/complaints/:reference',element:<ComplaintDetailPage/>}, {path:'/lost-found/:reference',element:<LostReportDetailPage/>}] }] },
  { element: <PublicLayout/>, children: [{ path: '/login', element: <LoginPage/> }, { path: '/forgot-password', element: <ForgotPasswordPage/> }, { path: '/reset-password', element: <PasswordTokenPage kind="reset"/> }, { path: '/activate', element: <PasswordTokenPage kind="activate"/> }, { path: '/verify-email', element: <PlaceholderPage title="Email Verification" description="Email control is verified when an approved account is activated."/> }, { path: '*', element: <NotFoundPage/> }] },
 ]
 export const router = createBrowserRouter(routeDefinitions)

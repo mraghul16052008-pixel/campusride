@@ -1,0 +1,6 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { applyReducedMotion, readReducedMotion, saveReducedMotion } from './motionPreference'
+afterEach(()=>{localStorage.clear();document.documentElement.removeAttribute('data-reduce-motion');vi.restoreAllMocks()})
+it('uses the system default until explicitly enabled and persists across reads',()=>{expect(readReducedMotion()).toBe(false);expect(saveReducedMotion(true)).toBe(true);expect(readReducedMotion()).toBe(true);applyReducedMotion(readReducedMotion());expect(document.documentElement).toHaveAttribute('data-reduce-motion');saveReducedMotion(false);expect(document.documentElement).not.toHaveAttribute('data-reduce-motion')})
+it('ignores malformed and unsupported values',()=>{localStorage.setItem('campusride.motion.v1','broken');expect(readReducedMotion()).toBe(false);localStorage.setItem('campusride.motion.v1',JSON.stringify({version:2,reduce:true}));expect(readReducedMotion()).toBe(false);localStorage.setItem('campusride.motion.v1',JSON.stringify({version:1,reduce:'true'}));expect(readReducedMotion()).toBe(false)})
+it('works when browser storage cannot be read',()=>{vi.spyOn(Storage.prototype,'getItem').mockImplementation(()=>{throw Error('blocked')});expect(readReducedMotion()).toBe(false)})

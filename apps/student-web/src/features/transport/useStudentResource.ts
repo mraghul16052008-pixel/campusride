@@ -5,7 +5,7 @@ export type ResourceState<T> =
  | { kind: 'loading' }
  | { kind: 'ready'; data: T }
  | { kind: 'error'; status: number | null }
- | { kind: 'unauthorized' }
+ | { kind: 'unauthorized'; status: 401 | 403 }
 
 type KeyedState<T> = { key: string | null; value: ResourceState<T> }
 
@@ -26,7 +26,7 @@ export function useStudentResource<T>(load: (signal: AbortSignal) => Promise<T>)
    if (!active) return
    const status = typeof error === 'object' && error !== null && 'status' in error && typeof error.status === 'number' ? error.status : null
    if (status === 401 || status === 403) {
-    setState({ key, value: { kind: 'unauthorized' } })
+    setState({ key, value: { kind: 'unauthorized', status } })
     void refresh()
    } else setState({ key, value: { kind: 'error', status } })
   })

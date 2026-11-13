@@ -109,3 +109,9 @@ Submissions use the existing session and CSRF protections. A student may submit 
 For a fictional status event only, use the guarded `local` profile, loopback server and database, a dedicated `campusride_demo_...` database, a college code beginning `FICTIONAL`, and exclusively fictional `.test` college accounts. Set `CAMPUSRIDE_DEMO_EMAIL`, `CAMPUSRIDE_DEMO_LOST_REFERENCE`, `CAMPUSRIDE_DEMO_LOST_STATUS` (`UNDER_REVIEW`, `FOUND`, or `CLOSED`), and `CAMPUSRIDE_DEMO_LOST_KEY`; start the backend with `--campusride.provision-lost-status`. An identical retry with the same key is safe; a new event requires a new key. Events are labeled “Local demonstration” and do not represent authenticated college staff.
 
 This local mechanism must not be used with real student data. Database owners can bypass application-level and trigger protections. Production staff access, retention, moderation, and secure handling require separate design and approval.
+
+### Phase 2.13: student profile and settings
+
+The Profile page displays read-only information from the authenticated college-controlled account. Ask the college office to correct official details; approval for student access does not imply a bus assignment. Settings provides the existing sign-out and password recovery flows. Recovery in local development uses the guarded local outbox and is not production email delivery.
+
+The optional “Reduce interface animations” preference is saved only in the current browser on this device. It contains no account or student information. When browser storage is blocked, the selection applies until reload. The operating system's reduced-motion preference is always respected.
