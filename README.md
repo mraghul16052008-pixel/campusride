@@ -91,3 +91,7 @@ College Transport Admin assignment management and its local safety limitations a
 Phase 2.19 role separation, guarded setup, assignment lifecycle and verification: [local assignment lifecycle](docs/phase-2.19-local-assignment-lifecycle.md). Use this setup in place of older owner-datasource examples.
 
 Phase 2.20: see [local planned schedule administration](docs/phase-2.20-local-planned-schedules.md) for guarded schedule-writer setup before V20, publication rules and verification.
+
+## Planned schedule lifecycle
+
+Phase 2.21 adds inclusive current closure, irreversible future withdrawal and atomic current supersession with a reviewed saved draft. Published history and SPECIAL parent eligibility are preserved; student base schedules exclude withdrawn plans. See [local lifecycle setup and rules](docs/phase-2.21-local-planned-schedule-lifecycle.md) and [actual verification results](docs/phase-2.21-verification.md). Apply forward-only Flyway V21 with the existing non-superuser migration identity; ordinary requests continue using the restricted runtime identity.

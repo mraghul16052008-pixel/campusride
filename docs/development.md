@@ -21,3 +21,5 @@ The [Phase 2.3 report](phase-2.3-report.md) records the identity implementation,
 Phase 2.19 role separation, guarded setup, assignment lifecycle and verification: [local assignment lifecycle](phase-2.19-local-assignment-lifecycle.md). Use this setup in place of older owner-datasource examples.
 
 Phase 2.20: see [local planned schedule administration](phase-2.20-local-planned-schedules.md) for guarded schedule-writer setup before V20, publication rules and verification.
+
+Phase 2.21: [planned schedule lifecycle](phase-2.21-local-planned-schedule-lifecycle.md) documents V21 schema resolution, existing role setup, inclusive boundaries, SPECIAL integrity, student resolution and guarded local provisioning. [Verification](phase-2.21-verification.md) separates actual Flyway, PostgreSQL/Spring, automated frontend and real Chrome results.

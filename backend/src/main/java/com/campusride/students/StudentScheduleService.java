@@ -35,13 +35,13 @@ public class StudentScheduleService {
   Date day=Date.valueOf(date);
   var closure=jdbc.query("SELECT reason FROM college_service_closures WHERE college_id=? AND service_date=? AND status='PUBLISHED'",(rs,n)->new String[]{rs.getString(1)},college,day);
   if(!closure.isEmpty()) return new DirectionSchedule("CLOSED",closure.getFirst()[0],assignment,List.of());
-  var exceptions=jdbc.query("SELECT id,kind,reason FROM transport_schedule_exceptions WHERE college_id=? AND route_id=? AND direction=? AND service_date=? AND status='PUBLISHED'",(rs,n)->new ExceptionRow(rs.getObject(1,UUID.class),rs.getString(2),rs.getString(3)),college,route,assignment.direction(),day);
+  var exceptions=jdbc.query("SELECT id,kind,reason FROM transport_schedule_exceptions WHERE college_id=? AND route_id=? AND direction=? AND service_date=? AND status='PUBLISHED' AND (kind='CANCELLED' OR EXISTS(SELECT 1 FROM public.transport_schedules parent WHERE parent.college_id=transport_schedule_exceptions.college_id AND parent.id=transport_schedule_exceptions.schedule_id AND parent.route_id=transport_schedule_exceptions.route_id AND parent.direction=transport_schedule_exceptions.direction AND parent.status='PUBLISHED' AND parent.withdrawn_at IS NULL AND transport_schedule_exceptions.service_date>=parent.effective_from AND (parent.effective_through IS NULL OR transport_schedule_exceptions.service_date<=parent.effective_through))) ORDER BY CASE kind WHEN 'CANCELLED' THEN 0 ELSE 1 END",(rs,n)->new ExceptionRow(rs.getObject(1,UUID.class),rs.getString(2),rs.getString(3)),college,route,assignment.direction(),day);
   if(!exceptions.isEmpty()) {
    var exception=exceptions.getFirst();
    if(exception.kind().equals("CANCELLED")) return new DirectionSchedule("CANCELLED",exception.reason(),assignment,List.of());
    return new DirectionSchedule("SPECIAL",exception.reason(),assignment,times(college,route,exception.id(),true,assignment));
   }
-  var schedules=jdbc.query("SELECT id FROM transport_schedules WHERE college_id=? AND route_id=? AND direction=? AND status='PUBLISHED' AND effective_from<=? AND (effective_through IS NULL OR effective_through>=?)",(rs,n)->rs.getObject(1,UUID.class),college,route,assignment.direction(),day,day);
+  var schedules=jdbc.query("SELECT id FROM transport_schedules WHERE college_id=? AND route_id=? AND direction=? AND status='PUBLISHED' AND withdrawn_at IS NULL AND effective_from<=? AND (effective_through IS NULL OR effective_through>=?)",(rs,n)->rs.getObject(1,UUID.class),college,route,assignment.direction(),day,day);
   if(schedules.isEmpty()) return new DirectionSchedule("NO_SCHEDULE",null,assignment,List.of());
   UUID schedule=schedules.getFirst();
   Boolean service=jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM transport_schedule_days WHERE college_id=? AND schedule_id=? AND weekday=?)",Boolean.class,college,schedule,date.getDayOfWeek().getValue());
