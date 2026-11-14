@@ -23,6 +23,7 @@ function PassCard({name,college,date,timezone,inbound,outbound,onPassUpdate}:{na
 export function DigitalBusPassPage() {
  const {state,retry}=useStudentResource(getPass)
  return <><header className="mb-9"><p className="mb-3 text-xs font-semibold uppercase tracking-[.15em] text-blue-800">Official transport</p><h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Digital Bus Pass</h1><p className="mt-3 text-sm text-muted">Your college-approved student transport pass.</p></header>
+ {state.kind==='ready'&&<Button variant="secondary" className="mb-5" onClick={retry}>Refresh pass</Button>}
  {(state.kind==='loading'||state.kind==='unauthorized')&&<p role="status" className="text-sm text-muted">Checking your pass…</p>}
  {state.kind==='error'&&<Alert variant="warning" title={state.status===503?'Transport information is not configured':'Unable to load your pass'}><p>Contact your college transport office or check your connection and try again.</p><Button variant="secondary" className="mt-4" onClick={retry}>Retry pass</Button></Alert>}
  {state.kind==='ready'&&(state.data.eligible?<PassCard name={state.data.displayName} college={state.data.collegeName} date={state.data.serviceDate} timezone={state.data.timezone} inbound={state.data.inbound} outbound={state.data.outbound} onPassUpdate={retry}/>:<Card className="max-w-3xl p-8"><h2 className="text-lg font-semibold">No current assignment</h2><p className="mt-2 text-sm text-muted">A current college-assigned bus is required for a digital pass. Contact your transport office for assistance.</p></Card>)}

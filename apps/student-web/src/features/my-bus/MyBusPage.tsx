@@ -15,6 +15,7 @@ export function MyBusPage() {
  const assignment=state.kind==='ready'?state.data[direction]:null
  return <>
   <div className="mb-9"><p className="mb-3 text-xs font-semibold uppercase tracking-[0.15em] text-blue-800">Official transport</p><h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">My Bus</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-muted sm:text-base">Your college-assigned bus, route and stops in one place.</p></div>
+  {state.kind==='ready'&&<Button variant="secondary" className="mb-5" onClick={retry}>Refresh assignment</Button>}
   <div aria-label="Service direction" className="mb-6 inline-flex max-w-full gap-1 rounded-xl bg-surface p-1">
    <button type="button" aria-pressed={direction==='inbound'} onClick={()=>changeDirection('inbound')} className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${direction==='inbound'?'bg-white text-ink shadow-sm':'text-muted hover:text-ink'}`}>Morning <span className="hidden sm:inline">· Inbound</span></button>
    <button type="button" aria-pressed={direction==='outbound'} onClick={()=>changeDirection('outbound')} className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${direction==='outbound'?'bg-white text-ink shadow-sm':'text-muted hover:text-ink'}`}>Evening <span className="hidden sm:inline">· Outbound</span></button>

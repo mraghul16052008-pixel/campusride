@@ -85,3 +85,5 @@ An authorized fictional Transport Admin can view and register college fleet reco
 ### Phase 2.17: fictional local route management
 
 An authorized fictional Transport Admin can inspect college routes and create a new direction-specific route with ordered college stops. Creation does not assign students or publish schedules. See [Phase 2.17 local route notes](docs/phase-2.17-local-routes.md).
+
+College Transport Admin assignment management and its local safety limitations are described in [Phase 2.18 local assignments](docs/phase-2.18-local-assignments.md).

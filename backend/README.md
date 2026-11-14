@@ -13,3 +13,5 @@ See the [Phase 2.15 local staff notes](../docs/phase-2.15-local-staff.md) for th
 See the [Phase 2.16 local fleet notes](../docs/phase-2.16-local-fleet.md) for fleet identity, audit, concurrency, and fictional testing boundaries.
 
 See the [Phase 2.17 local route notes](../docs/phase-2.17-local-routes.md) for direction, immutability, audit, and fictional testing boundaries.
+
+Phase 2.18 assignment authorization, locking, date and capacity rules, and local-only testing are documented in [local assignment management](../docs/phase-2.18-local-assignments.md).
