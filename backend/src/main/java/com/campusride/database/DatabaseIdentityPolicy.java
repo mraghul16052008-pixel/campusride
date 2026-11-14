@@ -29,6 +29,9 @@ public class DatabaseIdentityPolicy implements InitializingBean {
    SELECT current_user='campusride_runtime' AND NOT r.rolsuper AND NOT r.rolcreaterole AND NOT r.rolbypassrls
     AND NOT has_schema_privilege(current_user,'public','CREATE')
     AND NOT pg_has_role(current_user,'campusride_lifecycle_writer','MEMBER')
+    AND NOT pg_has_role(current_user,'campusride_schedule_writer','MEMBER')
+    AND NOT EXISTS(SELECT 1 FROM (VALUES ('transport_schedules'),('transport_schedule_days'),('transport_schedule_stop_times'),('schedule_management_events'),('schedule_management_requests')) t(name)
+     WHERE has_table_privilege(current_user,'public.'||name,'INSERT') OR has_any_column_privilege(current_user,'public.'||name,'UPDATE') OR has_table_privilege(current_user,'public.'||name,'DELETE'))
     AND NOT has_table_privilege(current_user,'public.student_bus_assignments','UPDATE')
     AND NOT has_table_privilege(current_user,'public.student_bus_assignments','DELETE')
     AND NOT has_any_column_privilege(current_user,'public.student_bus_assignments','UPDATE')

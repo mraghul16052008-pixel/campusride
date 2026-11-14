@@ -19,6 +19,7 @@ public class StudentScheduleService {
  public record DirectionSchedule(String state,String reason,StudentTransportService.Assignment assignment,List<TimedStop> stops) {}
  public record Schedules(LocalDate serviceDate,String timezone,DirectionSchedule inbound,DirectionSchedule outbound) {}
  private record ExceptionRow(UUID id,String kind,String reason) {}
+ @org.springframework.transaction.annotation.Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
  public Schedules schedules(UUID userId) {
   var assignments=transport.assignments(userId);
   UUID college=jdbc.queryForObject("SELECT college_id FROM student_profiles WHERE user_id=? AND eligibility='APPROVED'",UUID.class,userId);

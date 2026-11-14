@@ -25,3 +25,11 @@ it('navigates with keyboard and identifies the active route', async () => {
  expect(link).toHaveAttribute('aria-current', 'page')
  expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveAttribute('href', '#main-content')
 })
+it('denies students every staff schedule route', () => {
+ for (const path of ['/staff/schedules','/staff/schedules/new','/staff/schedules/fictional','/staff/schedules/fictional/edit']) {
+  const view=render(<RouterProvider router={createMemoryRouter(routeDefinitions,{initialEntries:[path]})}/>)
+  expect(screen.getByRole('heading',{name:'Access denied'})).toBeInTheDocument()
+  expect(screen.queryByLabelText('Publication reason')).not.toBeInTheDocument()
+  view.unmount()
+ }
+})

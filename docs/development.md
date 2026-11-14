@@ -19,3 +19,5 @@ Use the [Phase 2.3 local identity setup](phase-2.3-local-development.md). Earlie
 The [Phase 2.3 report](phase-2.3-report.md) records the identity implementation, changed files, dependencies, commands, checks, and remaining limitations.
 
 Phase 2.19 role separation, guarded setup, assignment lifecycle and verification: [local assignment lifecycle](phase-2.19-local-assignment-lifecycle.md). Use this setup in place of older owner-datasource examples.
+
+Phase 2.20: see [local planned schedule administration](phase-2.20-local-planned-schedules.md) for guarded schedule-writer setup before V20, publication rules and verification.
