@@ -51,8 +51,11 @@ public class AssignmentManagementService {
  }
  private String assignmentQuery(){return """
  SELECT a.id,a.student_profile_id AS "studentId",sp.student_number AS "studentNumber",sp.display_name AS "studentName",
- a.direction,to_char(a.valid_from,'YYYY-MM-DD') AS "validFrom",to_char(a.valid_through,'YYYY-MM-DD') AS "validThrough",a.created_at AS "createdAt",
- CASE WHEN c.timezone IS NULL THEN 'UNKNOWN' WHEN a.valid_from > (clock_timestamp() AT TIME ZONE c.timezone)::date THEN 'FUTURE' WHEN a.valid_through IS NOT NULL AND a.valid_through < (clock_timestamp() AT TIME ZONE c.timezone)::date THEN 'HISTORICAL' ELSE 'CURRENT' END AS "assignmentStatus",
+ a.lifecycle_version AS "lifecycleVersion",a.cancelled_at AS "cancelledAt",a.bus_id AS "busId",a.route_id AS "routeId",a.boarding_route_stop_id AS "boardingRouteStopId",a.alighting_route_stop_id AS "alightingRouteStopId",
+ to_char(clock_timestamp() AT TIME ZONE c.timezone,'YYYY-MM-DD') AS "serviceDate",c.timezone,
+ (SELECT le.successor_id FROM assignment_lifecycle_events le WHERE le.college_id=a.college_id AND le.assignment_id=a.id AND le.successor_id IS NOT NULL ORDER BY le.resulting_version DESC LIMIT 1) AS "successorId",
+ (SELECT le.assignment_id FROM assignment_lifecycle_events le WHERE le.college_id=a.college_id AND le.successor_id=a.id) AS "predecessorId",a.direction,to_char(a.valid_from,'YYYY-MM-DD') AS "validFrom",to_char(a.valid_through,'YYYY-MM-DD') AS "validThrough",a.created_at AS "createdAt",
+ CASE WHEN a.cancelled_at IS NOT NULL THEN 'CANCELLED' WHEN c.timezone IS NULL THEN 'UNKNOWN' WHEN a.valid_from > (clock_timestamp() AT TIME ZONE c.timezone)::date THEN 'FUTURE' WHEN a.valid_through IS NOT NULL AND a.valid_through < (clock_timestamp() AT TIME ZONE c.timezone)::date THEN 'HISTORICAL' ELSE 'CURRENT' END AS "assignmentStatus",
  b.code AS "busCode",b.display_name AS "busName",b.status AS "busStatus",r.code AS "routeCode",r.name AS "routeName",r.intended_direction AS "routeDirection",
  bs.name AS "boardingStop",als.name AS "alightingStop",e.occurred_at AS "auditAt",sa.display_name AS "actorName"
  FROM student_bus_assignments a JOIN colleges c ON c.id=a.college_id JOIN student_profiles sp ON (sp.college_id,sp.id)=(a.college_id,a.student_profile_id)
@@ -101,7 +104,7 @@ public class AssignmentManagementService {
   var stops=jdbc.query("SELECT id,stop_order FROM route_stops WHERE college_id=? AND route_id=? AND id IN (?,?)",(rs,n)->Map.entry(rs.getObject(1,UUID.class),rs.getInt(2)),college,input.routeId(),input.boardingRouteStopId(),input.alightingRouteStopId());
   Map<UUID,Integer> order=new HashMap<>();for(var stop:stops)order.put(stop.getKey(),stop.getValue());
   if(order.size()!=2||order.get(input.boardingRouteStopId())>=order.get(input.alightingRouteStopId()))throw new Problem(409,"INVALID_STOP_ORDER");
-  Boolean overlap=jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM student_bus_assignments WHERE college_id=? AND student_profile_id=? AND direction=? AND daterange(valid_from,valid_through,'[]') && daterange(CAST(? AS date),CAST(? AS date),'[]'))",Boolean.class,college,input.studentId(),input.direction(),input.validFrom(),input.validThrough());
+  Boolean overlap=jdbc.queryForObject("SELECT EXISTS (SELECT 1 FROM student_bus_assignments WHERE college_id=? AND student_profile_id=? AND direction=? AND cancelled_at IS NULL AND daterange(valid_from,valid_through,'[]') && daterange(CAST(? AS date),CAST(? AS date),'[]'))",Boolean.class,college,input.studentId(),input.direction(),input.validFrom(),input.validThrough());
   if(Boolean.TRUE.equals(overlap))throw new Problem(409,"ASSIGNMENT_OVERLAP");
   UUID id=UUID.randomUUID();jdbc.update("INSERT INTO student_bus_assignments(id,college_id,student_profile_id,bus_id,route_id,boarding_route_stop_id,alighting_route_stop_id,direction,valid_from,valid_through) VALUES(?,?,?,?,?,?,?,?,?,?)",id,college,input.studentId(),input.busId(),input.routeId(),input.boardingRouteStopId(),input.alightingRouteStopId(),input.direction(),input.validFrom(),input.validThrough());
   jdbc.update("INSERT INTO assignment_creation_events(id,college_id,assignment_id,actor_staff_id,action) VALUES(?,?,?,?,'CREATED')",UUID.randomUUID(),college,id,principal.staffId());

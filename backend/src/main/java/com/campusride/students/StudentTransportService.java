@@ -52,7 +52,7 @@ public class StudentTransportService {
             JOIN stops bs ON bs.college_id=br.college_id AND bs.id=br.stop_id
             JOIN route_stops ar ON ar.college_id=a.college_id AND ar.route_id=a.route_id AND ar.id=a.alighting_route_stop_id
             JOIN stops als ON als.college_id=ar.college_id AND als.id=ar.stop_id
-            WHERE a.college_id=? AND a.student_profile_id=? AND a.valid_from<=? AND (a.valid_through IS NULL OR a.valid_through>=?)
+            WHERE a.college_id=? AND a.student_profile_id=? AND a.cancelled_at IS NULL AND a.valid_from<=? AND (a.valid_through IS NULL OR a.valid_through>=?)
             """,(rs,n)->new Raw(rs.getObject("route_id",UUID.class),rs.getString("direction"),new Bus(rs.getString("bus_code"),rs.getString("bus_name"),rs.getString("bus_status"),rs.getInt("capacity")),rs.getString("route_code"),rs.getString("route_name"),new Stop(rs.getString("board_code"),rs.getString("board_name"),rs.getInt("board_order")),new Stop(rs.getString("alight_code"),rs.getString("alight_name"),rs.getInt("alight_order")),rs.getDate("valid_from").toLocalDate(),rs.getDate("valid_through")==null?null:rs.getDate("valid_through").toLocalDate()),ctx.collegeId(),ctx.profileId(),Date.valueOf(date),Date.valueOf(date));
         Assignment inbound=null,outbound=null;
         for (Raw row:rows) {

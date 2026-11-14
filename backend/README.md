@@ -15,3 +15,5 @@ See the [Phase 2.16 local fleet notes](../docs/phase-2.16-local-fleet.md) for fl
 See the [Phase 2.17 local route notes](../docs/phase-2.17-local-routes.md) for direction, immutability, audit, and fictional testing boundaries.
 
 Phase 2.18 assignment authorization, locking, date and capacity rules, and local-only testing are documented in [local assignment management](../docs/phase-2.18-local-assignments.md).
+
+Phase 2.19 role separation, guarded setup, assignment lifecycle and verification: [local assignment lifecycle](../docs/phase-2.19-local-assignment-lifecycle.md). Use this setup in place of older owner-datasource examples.

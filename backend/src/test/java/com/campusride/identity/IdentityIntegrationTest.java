@@ -19,10 +19,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.assertj.core.api.Assertions.*;
 
+@org.springframework.context.annotation.Import(com.campusride.testing.PostgresTestSupport.class)
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
 class IdentityIntegrationTest {
  @LocalServerPort int port;
- @Autowired JdbcTemplate jdbc;
+ @Autowired @org.springframework.beans.factory.annotation.Qualifier("fixtureJdbc") JdbcTemplate jdbc;
  @Autowired TokenService tokens;
  @Autowired PasswordEncoder passwords;
  @Autowired IdentityStore store;

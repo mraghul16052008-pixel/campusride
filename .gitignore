@@ -35,3 +35,5 @@ work/
 .DS_Store
 .idea/
 .vscode/
+
+!tools/database/*.sql

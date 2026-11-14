@@ -23,10 +23,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.support.TransactionTemplate;
 import static org.assertj.core.api.Assertions.*;
 
+@org.springframework.context.annotation.Import(com.campusride.testing.PostgresTestSupport.class)
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties="verification.pass=true")
 @org.springframework.test.annotation.DirtiesContext(classMode=org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class StudentPassIntegrationTest {
- @Autowired StudentPassService passes; @Autowired StudentTransportService transport; @Autowired StudentScheduleService schedules; @Autowired JdbcTemplate jdbc; @Autowired PasswordEncoder passwords; @Autowired TransactionTemplate transactions; @LocalServerPort int port;
+ @Autowired StudentPassService passes; @Autowired StudentTransportService transport; @Autowired StudentScheduleService schedules; @Autowired @org.springframework.beans.factory.annotation.Qualifier("fixtureJdbc") JdbcTemplate jdbc; @Autowired PasswordEncoder passwords; @Autowired @org.springframework.beans.factory.annotation.Qualifier("fixtureTransactions") TransactionTemplate transactions; @LocalServerPort int port;
  private record Fixture(UUID college,UUID profile,UUID bus,UUID route,UUID first,UUID last,String email) {}
  private Fixture fixture(int capacity) {
   String suffix=UUID.randomUUID().toString(); UUID college=UUID.randomUUID(),user=UUID.randomUUID(),profile=UUID.randomUUID(),bus=UUID.randomUUID(),route=UUID.randomUUID(),first=UUID.randomUUID(),last=UUID.randomUUID();

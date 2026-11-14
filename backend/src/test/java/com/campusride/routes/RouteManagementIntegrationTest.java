@@ -14,10 +14,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.assertj.core.api.Assertions.*;
 
+@org.springframework.context.annotation.Import(com.campusride.testing.PostgresTestSupport.class)
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
 @org.springframework.test.annotation.DirtiesContext(classMode=org.springframework.test.annotation.DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 class RouteManagementIntegrationTest {
- @Autowired JdbcTemplate jdbc; @Autowired RouteManagementService service; @Autowired PasswordEncoder passwords; @LocalServerPort int port;
+ @Autowired @org.springframework.beans.factory.annotation.Qualifier("fixtureJdbc") JdbcTemplate jdbc; @Autowired RouteManagementService service; @Autowired PasswordEncoder passwords; @LocalServerPort int port;
  record Fixture(UUID college,UUID staff,String email,StaffPrincipal principal){}
  Fixture fixture(){String suffix=UUID.randomUUID().toString();UUID college=UUID.randomUUID(),staff=UUID.randomUUID();String email=suffix+"@example.test";jdbc.update("INSERT INTO colleges(id,code,name,status,timezone) VALUES(?,?,?,'ACTIVE','UTC')",college,"FICTIONAL-"+suffix,"Fictional college");jdbc.update("INSERT INTO staff_accounts(id,college_id,email,display_name,status,password_hash,email_verified_at) VALUES(?,?,?,?,'ACTIVE',?,now())",staff,college,email,"Fictional staff",passwords.encode("fictional test password 123"));jdbc.update("INSERT INTO staff_role_grants(id,college_id,staff_id,role_code) VALUES(?,?,?,'TRANSPORT_ADMIN')",UUID.randomUUID(),college,staff);return new Fixture(college,staff,email,new StaffPrincipal(staff,jdbc.queryForObject("SELECT session_version FROM staff_accounts WHERE id=?",Long.class,staff)));}
  UUID stop(UUID college,String code){UUID id=UUID.randomUUID();jdbc.update("INSERT INTO stops(id,college_id,code,name,status) VALUES(?,?,?,?,'ACTIVE')",id,college,code,"Fictional stop");return id;}

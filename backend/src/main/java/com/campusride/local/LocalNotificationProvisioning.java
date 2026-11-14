@@ -31,7 +31,7 @@ public class LocalNotificationProvisioning implements ApplicationRunner {
    if(!Boolean.FALSE.equals(unsafe)) throw new IllegalStateException("All college accounts must be fictional .test accounts");
    UUID route=null;
    if(audience.equals("ROUTE")) {
-    var routes=jdbc.query("SELECT DISTINCT a.route_id FROM student_bus_assignments a JOIN colleges c ON c.id=a.college_id WHERE a.college_id=? AND a.student_profile_id=? AND a.valid_from<=(now() AT TIME ZONE c.timezone)::date AND (a.valid_through IS NULL OR a.valid_through>=(now() AT TIME ZONE c.timezone)::date) ORDER BY a.route_id",(rs,n)->rs.getObject(1,UUID.class),s.college(),s.profile());
+    var routes=jdbc.query("SELECT DISTINCT a.route_id FROM student_bus_assignments a JOIN colleges c ON c.id=a.college_id WHERE a.college_id=? AND a.student_profile_id=? AND a.cancelled_at IS NULL AND a.valid_from<=(now() AT TIME ZONE c.timezone)::date AND (a.valid_through IS NULL OR a.valid_through>=(now() AT TIME ZONE c.timezone)::date) ORDER BY a.route_id",(rs,n)->rs.getObject(1,UUID.class),s.college(),s.profile());
     if(routes.isEmpty()) throw new IllegalStateException("A current fictional route assignment is required");route=routes.getFirst();
    }
    UUID target=audience.equals("STUDENT")?s.profile():null;

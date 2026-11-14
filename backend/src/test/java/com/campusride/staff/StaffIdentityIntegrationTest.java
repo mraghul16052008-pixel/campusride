@@ -14,10 +14,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.assertj.core.api.Assertions.*;
 
+@org.springframework.context.annotation.Import(com.campusride.testing.PostgresTestSupport.class)
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
 @org.springframework.test.annotation.DirtiesContext(classMode=org.springframework.test.annotation.DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 class StaffIdentityIntegrationTest {
- @LocalServerPort int port; @Autowired JdbcTemplate jdbc; @Autowired StaffTokenService tokens; @Autowired PasswordEncoder passwords; @Autowired com.campusride.identity.LocalSessionRegistry sessions;
+ @LocalServerPort int port; @Autowired @org.springframework.beans.factory.annotation.Qualifier("fixtureJdbc") JdbcTemplate jdbc; @Autowired StaffTokenService tokens; @Autowired PasswordEncoder passwords; @Autowired com.campusride.identity.LocalSessionRegistry sessions;
  HttpClient client(){return HttpClient.newBuilder().cookieHandler(new CookieManager(null,CookiePolicy.ACCEPT_ALL)).build();}
  HttpResponse<String> request(HttpClient c,String method,String path,String body,String csrf)throws Exception{
   var b=HttpRequest.newBuilder(URI.create("http://localhost:"+port+path));if(csrf!=null)b.header("X-CSRF-TOKEN",csrf);if(body!=null)b.header("Content-Type","application/json");

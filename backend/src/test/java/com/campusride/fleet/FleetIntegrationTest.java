@@ -14,10 +14,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.assertj.core.api.Assertions.*;
 
+@org.springframework.context.annotation.Import(com.campusride.testing.PostgresTestSupport.class)
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
 @org.springframework.test.annotation.DirtiesContext(classMode=org.springframework.test.annotation.DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 class FleetIntegrationTest {
- @Autowired JdbcTemplate jdbc; @Autowired FleetService fleet; @Autowired PasswordEncoder passwords; @LocalServerPort int port;
+ @Autowired @org.springframework.beans.factory.annotation.Qualifier("fixtureJdbc") JdbcTemplate jdbc; @Autowired FleetService fleet; @Autowired PasswordEncoder passwords; @LocalServerPort int port;
  record Fixture(UUID college,UUID staff,String email,StaffPrincipal principal){}
  Fixture fixture(){String suffix=UUID.randomUUID().toString();UUID college=UUID.randomUUID(),staff=UUID.randomUUID();String email=suffix+"@example.test";
   jdbc.update("INSERT INTO colleges(id,code,name,status,timezone) VALUES(?,?,?,'ACTIVE','UTC')",college,"FICTIONAL-"+suffix,"Fictional College");

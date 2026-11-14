@@ -19,10 +19,11 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.assertj.core.api.Assertions.*;
+@org.springframework.context.annotation.Import(com.campusride.testing.PostgresTestSupport.class)
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties="verification.lostreports=true")
 @org.springframework.test.annotation.DirtiesContext(classMode=org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class LostReportIntegrationTest {
- @Autowired LostReportService service;@Autowired JdbcTemplate jdbc;@Autowired PasswordEncoder passwords;@LocalServerPort int port;
+ @Autowired LostReportService service;@Autowired @org.springframework.beans.factory.annotation.Qualifier("fixtureJdbc") JdbcTemplate jdbc;@Autowired PasswordEncoder passwords;@LocalServerPort int port;
  record Student(UUID college,UUID user,UUID profile,String email){}
  UUID college(String zone){UUID id=UUID.randomUUID();jdbc.update("INSERT INTO colleges(id,code,name,status,timezone) VALUES(?,?,?,'ACTIVE',?)",id,id.toString(),"Fictional College",zone);return id;}
  Student student(UUID college){UUID u=UUID.randomUUID(),p=UUID.randomUUID();String email=u+"@example.test";jdbc.update("INSERT INTO users(id,college_id,email,status,password_hash,email_verified_at) VALUES(?,?,?,'ACTIVE',?,now())",u,college,email,passwords.encode("fictional testing password"));jdbc.update("INSERT INTO student_profiles(id,college_id,user_id,student_number,display_name,eligibility) VALUES(?,?,?,?,?,'APPROVED')",p,college,u,p.toString(),"Fictional Student");jdbc.update("INSERT INTO user_roles(college_id,user_id,role_code) VALUES(?,?,'STUDENT')",college,u);return new Student(college,u,p,email);}

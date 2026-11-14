@@ -23,12 +23,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import com.campusride.CampusRideApplication;
 import static org.assertj.core.api.Assertions.assertThat;
 
+@org.springframework.context.annotation.Import(com.campusride.testing.PostgresTestSupport.class)
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,
     classes={CampusRideApplication.class, SessionTimeoutVerificationTest.ShortSessionConfig.class},
     properties="verification.session.timeout.seconds=2")
 class SessionTimeoutVerificationTest {
  @LocalServerPort int port;
- @Autowired JdbcTemplate jdbc;
+ @Autowired @org.springframework.beans.factory.annotation.Qualifier("fixtureJdbc") JdbcTemplate jdbc;
  @Autowired PasswordEncoder passwords;
  @Autowired AtomicInteger configuredInterval;
 

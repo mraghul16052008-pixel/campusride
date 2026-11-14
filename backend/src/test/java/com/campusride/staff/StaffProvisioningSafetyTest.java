@@ -11,9 +11,10 @@ import org.springframework.mock.env.MockEnvironment;
 import org.springframework.transaction.support.TransactionTemplate;
 import static org.assertj.core.api.Assertions.*;
 
+@org.springframework.context.annotation.Import(com.campusride.testing.PostgresTestSupport.class)
 @SpringBootTest
 class StaffProvisioningSafetyTest {
- @Autowired JdbcTemplate jdbc; @Autowired StaffTokenService tokens; @Autowired TransactionTemplate tx; @Autowired Environment actual;
+ @Autowired @org.springframework.beans.factory.annotation.Qualifier("fixtureJdbc") JdbcTemplate jdbc; @Autowired StaffTokenService tokens; @Autowired TransactionTemplate tx; @Autowired Environment actual;
  MockEnvironment env(String email,String college){var e=new MockEnvironment().withProperty("server.address","127.0.0.1").withProperty("spring.datasource.url",actual.getProperty("spring.datasource.url")).withProperty("CAMPUSRIDE_DEMO_STAFF_EMAIL",email).withProperty("CAMPUSRIDE_DEMO_STAFF_NAME","Fictional Staff").withProperty("CAMPUSRIDE_DEMO_COLLEGE_CODE",college);e.setActiveProfiles("local");return e;}
  void provision(MockEnvironment e){new LocalStaffProvisioning(jdbc,tokens,tx,e).run(new DefaultApplicationArguments("--campusride.provision-staff"));}
  @Test void refusesNonfictionalIdentitiesAndUnsafeEnvironmentsWithoutWrites(){

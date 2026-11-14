@@ -10,9 +10,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.assertj.core.api.Assertions.*;
 
+@org.springframework.context.annotation.Import(com.campusride.testing.PostgresTestSupport.class)
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties="verification.notifications=true")
 class StudentNotificationIntegrationTest {
- @Autowired JdbcTemplate jdbc; @Autowired StudentNotificationService service; @Autowired PasswordEncoder passwords; @org.springframework.boot.test.web.server.LocalServerPort int port;
+ @Autowired @org.springframework.beans.factory.annotation.Qualifier("fixtureJdbc") JdbcTemplate jdbc; @Autowired StudentNotificationService service; @Autowired PasswordEncoder passwords; @org.springframework.boot.test.web.server.LocalServerPort int port;
  record Student(UUID college,UUID user,UUID profile) {}
  Student student(UUID college) {
   UUID user=UUID.randomUUID(),profile=UUID.randomUUID();String suffix=user.toString();

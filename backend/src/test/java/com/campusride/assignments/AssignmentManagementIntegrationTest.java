@@ -12,11 +12,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.assertj.core.api.Assertions.*;
 
+@org.springframework.context.annotation.Import(com.campusride.testing.PostgresTestSupport.class)
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
 @org.springframework.test.annotation.DirtiesContext(classMode=org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 class AssignmentManagementIntegrationTest {
  @org.springframework.boot.test.web.server.LocalServerPort int port;
- @Autowired JdbcTemplate jdbc;
+ @Autowired @org.springframework.beans.factory.annotation.Qualifier("fixtureJdbc") JdbcTemplate jdbc;
  @Autowired AssignmentManagementService service;
  @Autowired PasswordEncoder passwords;
  record Fixture(UUID college,UUID user,UUID profile,UUID staff,UUID grant,UUID bus,UUID route,UUID board,UUID alight,StaffPrincipal principal) {}

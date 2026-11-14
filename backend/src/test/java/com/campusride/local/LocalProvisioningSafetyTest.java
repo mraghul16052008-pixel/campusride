@@ -15,9 +15,11 @@ import org.springframework.mock.env.MockEnvironment;
 import org.springframework.transaction.support.TransactionTemplate;
 import static org.assertj.core.api.Assertions.*;
 
+@org.springframework.context.annotation.Import(com.campusride.testing.PostgresTestSupport.class)
 @SpringBootTest
 class LocalProvisioningSafetyTest {
- @Autowired JdbcTemplate jdbc; @Autowired TokenService tokens; @Autowired TransactionTemplate tx; @Autowired LocalOutbox outbox; @Autowired Environment actual;
+ @Autowired @org.springframework.beans.factory.annotation.Qualifier("fixtureJdbc") JdbcTemplate jdbc; TokenService tokens; @Autowired org.springframework.security.crypto.password.PasswordEncoder passwords; @Autowired @org.springframework.beans.factory.annotation.Qualifier("fixtureTransactions") TransactionTemplate tx; @Autowired LocalOutbox outbox; @Autowired Environment actual;
+ @org.junit.jupiter.api.BeforeEach void trustedTokens(){tokens=new TokenService(jdbc,passwords,outbox,new com.campusride.identity.LocalSessionRegistry());}
  MockEnvironment config(String email,String code) { return new MockEnvironment().withProperty("CAMPUSRIDE_DEMO_EMAIL",email).withProperty("CAMPUSRIDE_DEMO_COLLEGE_CODE",code).withProperty("CAMPUSRIDE_DEMO_NAME","Fictional Student").withProperty("CAMPUSRIDE_DEMO_STUDENT_NUMBER",UUID.randomUUID().toString()).withProperty("CAMPUSRIDE_DEMO_COLLEGE_NAME","Fictional College").withProperty("CAMPUSRIDE_DEMO_TIMEZONE","UTC"); }
  long count() { return jdbc.queryForObject("SELECT (SELECT count(*) FROM colleges)+(SELECT count(*) FROM users)+(SELECT count(*) FROM student_profiles)+(SELECT count(*) FROM user_roles)+(SELECT count(*) FROM account_activation_tokens)+(SELECT count(*) FROM buses)+(SELECT count(*) FROM routes)+(SELECT count(*) FROM stops)+(SELECT count(*) FROM route_stops)+(SELECT count(*) FROM student_bus_assignments)+(SELECT count(*) FROM transport_schedules)+(SELECT count(*) FROM transport_schedule_days)+(SELECT count(*) FROM transport_schedule_stop_times)",Long.class); }
  void identity(MockEnvironment env) { new LocalProvisioning(jdbc,tokens,tx,env,outbox).run(new DefaultApplicationArguments("--campusride.provision")); }

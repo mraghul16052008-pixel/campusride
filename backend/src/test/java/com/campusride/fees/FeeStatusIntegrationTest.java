@@ -8,9 +8,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import static org.assertj.core.api.Assertions.*;
+@org.springframework.context.annotation.Import(com.campusride.testing.PostgresTestSupport.class)
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties="verification.fee.status=true")
 class FeeStatusIntegrationTest {
- @Autowired JdbcTemplate jdbc;@Autowired FeeStatusRecordingService service; @Autowired org.springframework.security.crypto.password.PasswordEncoder passwords; @org.springframework.boot.test.web.server.LocalServerPort int port;
+ @Autowired @org.springframework.beans.factory.annotation.Qualifier("fixtureJdbc") JdbcTemplate jdbc;FeeStatusRecordingService service; @Autowired @org.springframework.beans.factory.annotation.Qualifier("fixtureTransactions") org.springframework.transaction.support.TransactionTemplate setupTransactions; @Autowired org.springframework.security.crypto.password.PasswordEncoder passwords; @org.springframework.boot.test.web.server.LocalServerPort int port;
+ @org.junit.jupiter.api.BeforeEach void trustedSetupRecorder(){
+  // College-controlled fictional setup is deliberately separate from request privileges.
+  service=new FeeStatusRecordingService(jdbc){@Override public UUID record(Input input){return setupTransactions.execute(status->super.record(input));}};
+ }
  record Student(UUID college,UUID profile) {}
  Student student() {UUID c=UUID.randomUUID(),u=UUID.randomUUID(),s=UUID.randomUUID();jdbc.update("INSERT INTO colleges(id,code,name,status,timezone) VALUES(?,?,?,'ACTIVE','UTC')",c,c.toString(),"Fictional College");jdbc.update("INSERT INTO users(id,college_id,email,status) VALUES(?,?,?,'PENDING')",u,c,u+"@example.test");jdbc.update("INSERT INTO student_profiles(id,college_id,user_id,student_number,display_name,eligibility) VALUES(?,?,?,?,?,'APPROVED')",s,c,u,s.toString(),"Fictional Student");return new Student(c,s);}
  FeeStatusRecordingService.Input input(Student s,String key,String status,String fee,String paid,String out,String reason) {return new FeeStatusRecordingService.Input(s.college(),s.profile(),"period","Fictional period",status,fee,paid,out,null,null,reason,"TEST",key);}

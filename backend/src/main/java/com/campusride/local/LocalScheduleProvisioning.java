@@ -36,7 +36,7 @@ public class LocalScheduleProvisioning implements ApplicationRunner {
     JOIN routes r ON r.id=a.route_id AND r.college_id=a.college_id
     WHERE lower(u.email)=? AND p.eligibility='APPROVED' AND u.status='ACTIVE' AND c.status='ACTIVE'
       AND b.code LIKE 'DEMO-%' AND r.code LIKE a.direction || '-%'
-      AND c.timezone IS NOT NULL AND a.valid_from <= (now() AT TIME ZONE c.timezone)::date
+      AND c.timezone IS NOT NULL AND a.cancelled_at IS NULL AND a.valid_from <= (now() AT TIME ZONE c.timezone)::date
       AND (a.valid_through IS NULL OR a.valid_through >= (now() AT TIME ZONE c.timezone)::date)
     """,(rs,n)->new Row(rs.getObject(1,UUID.class),rs.getObject(2,UUID.class),rs.getObject(3,UUID.class),rs.getObject(4,UUID.class),rs.getString(5),rs.getString(6)),email.toLowerCase(Locale.ROOT));
    if(rows.isEmpty()) throw new IllegalArgumentException("No current fictional assignments found");
