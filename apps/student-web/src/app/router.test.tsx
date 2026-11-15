@@ -33,3 +33,4 @@ it('denies students every staff schedule route', () => {
   view.unmount()
  }
 })
+it('loads the real student dashboard route through the guard',async()=>{render(<RouterProvider router={createMemoryRouter(routeDefinitions,{initialEntries:['/dashboard']})}/>);expect(await screen.findByRole('heading',{level:1,name:'Welcome'})).toBeInTheDocument()})
