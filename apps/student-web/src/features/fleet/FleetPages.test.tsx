@@ -34,3 +34,9 @@ it('hides an old staff identity and ignores its delayed fleet response',async()=
  expect(await screen.findByText('Second college bus')).toBeInTheDocument();await act(async()=>resolveOld(response({items:[bus],nextCursor:null})))
  expect(screen.queryByText('Fictional bus')).not.toBeInTheDocument();expect(screen.getByText('Second college bus')).toBeInTheDocument()
 })
+it('shows semantic fleet columns and follows visited pagination cursors',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>response(url.includes('cursor=')?{items:[{...bus,id:'second',displayName:'Second bus'}],nextCursor:null}:{items:[bus],nextCursor:'next'})));show('/staff/fleet');const user=userEvent.setup();expect(await screen.findByRole('columnheader',{name:'Recorded availability'})).toBeInTheDocument();expect(await screen.findByRole('link',{name:'Fictional bus'})).toBeInTheDocument();await user.click(screen.getByRole('button',{name:'Next'}));expect(await screen.findByRole('link',{name:'Second bus'})).toBeInTheDocument();await user.click(screen.getByRole('button',{name:'Previous'}));expect(await screen.findByRole('link',{name:'Fictional bus'})).toBeInTheDocument()
+})
+it('restores focus after dismissing the availability dialog',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.includes('/events')?response({items:[],nextCursor:null}):response(bus)));show(`/staff/fleet/${bus.id}`);const user=userEvent.setup();const trigger=await screen.findByRole('button',{name:'Change availability'});trigger.focus();await user.keyboard('{Enter}');expect(screen.getByRole('dialog',{name:'Change availability'})).toBeInTheDocument();await user.keyboard('{Escape}');expect(trigger).toHaveFocus()
+})

@@ -1,6 +1,6 @@
 import { act,cleanup,render,screen,within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach,expect,it,vi } from 'vitest'
 import { AuthContext } from '../auth/authContext'
 import type { AuthState } from '../auth/authContext'
@@ -19,3 +19,17 @@ it('adds existing and new stops and keyboard-reorders the draft',async()=>{
 })
 it('requires at least two stops',async()=>{vi.stubGlobal('fetch',vi.fn(async()=>response({items:[],nextCursor:null})));show('/staff/routes/new');const user=userEvent.setup();await user.type(screen.getByLabelText('Route code'),'IN-1');await user.type(screen.getByLabelText('Route name'),'Route');await user.click(screen.getByRole('button',{name:'Review route'}));expect(await screen.findByText('Add at least two stops.')).toBeInTheDocument()})
 it('does not display a previous staff member’s delayed route response',async()=>{let resolveOld!:(r:Response)=>void;const old=new Promise<Response>(r=>{resolveOld=r});vi.stubGlobal('fetch',vi.fn().mockReturnValueOnce(old).mockResolvedValue(response({items:[{...route,name:'Other college route'}],nextCursor:null})));const view=(state:AuthState)=><AuthContext.Provider value={state}><MemoryRouter><RouteListPage/></MemoryRouter></AuthContext.Provider>;const r=render(view(auth));r.rerender(view({...auth,staff:{...staff,collegeName:'Another fictional college'}}));expect(await screen.findByText('Other college route')).toBeInTheDocument();await act(async()=>resolveOld(response({items:[route],nextCursor:null})));expect(screen.queryByText('Fictional route')).not.toBeInTheDocument()})
+it('paginates route history using the returned cursor and revisits prior pages',async()=>{
+ const event=(id:string)=>({id,actorName:`Staff ${id}`,actorStaffId:'fixture',occurredAt:'2026-01-01T00:00:00Z',code:'IN-1',name:'Fictional route',direction:'INBOUND'})
+ const fetcher=vi.fn(async(url:string)=>url.includes('/events')?response(url.includes('cursor=')?{items:[event('second')],nextCursor:null}:{items:[event('first')],nextCursor:'opaque+cursor'}):response(route))
+ vi.stubGlobal('fetch',fetcher);show(`/staff/routes/${route.id}`);const user=userEvent.setup();expect(await screen.findByText(/Staff first/)).toBeInTheDocument();await user.click(screen.getByRole('button',{name:'More events'}));expect(await screen.findByText(/Staff second/)).toBeInTheDocument();expect(screen.queryByText(/Staff first/)).not.toBeInTheDocument();expect(fetcher.mock.calls.some(([url])=>url.includes('cursor=opaque%2Bcursor'))).toBe(true);await user.click(screen.getByRole('button',{name:'Previous events'}));expect(await screen.findByText(/Staff first/)).toBeInTheDocument();expect(screen.queryByText(/Staff second/)).not.toBeInTheDocument()
+})
+it('paginates route listings with the server cursor',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>response(url.includes('cursor=')?{items:[{...route,id:'second',name:'Second route'}],nextCursor:null}:{items:[route],nextCursor:'next'})));show('/staff/routes');const user=userEvent.setup();expect(await screen.findByRole('link',{name:'Fictional route'})).toBeInTheDocument();await user.click(screen.getByRole('button',{name:'Next'}));expect(await screen.findByRole('link',{name:'Second route'})).toBeInTheDocument();await user.click(screen.getByRole('button',{name:'Previous'}));expect(await screen.findByRole('link',{name:'Fictional route'})).toBeInTheDocument()
+})
+
+it('discards prior route history and cursor on detail navigation',async()=>{
+ let resolveOld!:(r:Response)=>void;const old=new Promise<Response>(r=>{resolveOld=r});const other={...route,id:'other',name:'Other route'}
+ vi.stubGlobal('fetch',vi.fn((url:string)=>{if(url.includes(route.id)&&url.includes('/events'))return old;if(url.includes('/events'))return Promise.resolve(response({items:[],nextCursor:null}));return Promise.resolve(response(url.includes('other')?other:route))}))
+ render(<AuthContext.Provider value={auth}><MemoryRouter initialEntries={[`/staff/routes/${route.id}`]}><Link to="/staff/routes/other">Switch route</Link><Routes><Route path="/staff/routes/:routeId" element={<RouteDetailPage/>}/></Routes></MemoryRouter></AuthContext.Provider>);const user=userEvent.setup();await screen.findByRole('heading',{name:'Fictional route'});await user.click(screen.getByRole('link',{name:'Switch route'}));expect(await screen.findByRole('heading',{name:'Other route'})).toBeInTheDocument();await act(async()=>resolveOld(response({items:[{id:'old',actorName:'Previous route staff',actorStaffId:'old',occurredAt:'2026-01-01T00:00:00Z',code:'OLD',name:'Old route',direction:'INBOUND'}],nextCursor:'old-cursor'})));expect(screen.queryByText(/Previous route staff/)).not.toBeInTheDocument();expect(screen.queryByRole('button',{name:'More events'})).not.toBeInTheDocument()
+})
