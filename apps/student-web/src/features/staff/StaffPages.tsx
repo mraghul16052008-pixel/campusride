@@ -36,8 +36,3 @@ export function StaffGuard(){
  if(!staff)return <Navigate to="/staff/login" replace state={{expired:hadSession}}/>
  return <Outlet/>
 }
-export function StaffLanding(){
- const {staff}=useAuth()
- if(!staff)return null
- return <><p className="text-sm font-medium text-blue-800">College staff</p><h1 className="mt-3 text-3xl font-semibold">Welcome, {staff.name}</h1><p className="mt-3 text-muted">{staff.collegeName} · Transport Admin</p><Card className="mt-8 p-6"><h2 className="font-semibold">College fleet</h2><p className="mt-2 text-sm text-muted">View and manage your college's recorded bus availability.</p><div className="mt-4 flex flex-wrap gap-x-6 gap-y-3"><Link className="text-sm font-semibold text-blue-800 underline" to="/staff/fleet">Open fleet</Link><Link className="text-sm font-semibold text-blue-800 underline" to="/staff/routes">Open routes</Link><Link className="text-sm font-semibold text-blue-800 underline" to="/staff/assignments">Open assignments</Link><Link className="text-sm font-semibold text-blue-800 underline" to="/staff/schedules">Open planned schedules</Link></div></Card></>
-}

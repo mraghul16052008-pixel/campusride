@@ -11,7 +11,7 @@ import { StaffLayout } from './StaffLayout'
 const staff = { name: 'Fictional staff', collegeName: 'Fictional college', role: 'TRANSPORT_ADMIN' as const }
 const auth = (extra: Partial<AuthState> = {}): AuthState => ({ student: null, staff, hadSession: true, loading: false, error: false, refresh: vi.fn().mockResolvedValue(undefined), login: vi.fn(), logout: vi.fn().mockResolvedValue(undefined), ...extra })
 const paths = [
- ['/staff','Overview'], ['/staff/fleet','Fleet'], ['/staff/fleet/new','Fleet'], ['/staff/fleet/bus-1','Fleet'],
+ ['/staff','Overview'], ['/staff/account','Staff Account / Session'], ['/staff/fleet','Fleet'], ['/staff/fleet/new','Fleet'], ['/staff/fleet/bus-1','Fleet'],
  ['/staff/routes','Routes & Stops'], ['/staff/routes/new','Routes & Stops'], ['/staff/routes/route-1','Routes & Stops'],
  ['/staff/assignments','Student Assignments'], ['/staff/assignments/new','Student Assignments'], ['/staff/assignments/a-1','Student Assignments'],
  ['/staff/schedules','Planned Schedules'], ['/staff/schedules/new','Planned Schedules'], ['/staff/schedules/s-1','Planned Schedules'], ['/staff/schedules/s-1/edit','Planned Schedules'],
@@ -66,6 +66,16 @@ it('closes the drawer on navigation and reaches the selected page', async () => 
  const user=userEvent.setup();await user.click(screen.getByRole('button',{name:'Open staff navigation'}))
  await user.click(within(screen.getByRole('dialog')).getByRole('link',{name:'Fleet'}))
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();expect(screen.getByRole('heading',{name:'Fleet content'})).toBeInTheDocument()
+})
+it('marks the account page active in the mobile drawer', async () => {
+ show('/staff/account');const user=userEvent.setup();await user.click(screen.getByRole('button',{name:'Open staff navigation'}))
+ expect(within(screen.getByRole('dialog')).getByRole('link',{name:'Staff Account / Session'})).toHaveAttribute('aria-current','page')
+})
+it('guards account and overview against anonymous and student access', () => {
+ const student={name:'Student',email:'student@example.test',studentNumber:'1',collegeId:'one',role:'STUDENT'}
+ for(const path of ['/staff','/staff/account'])for(const state of [auth({staff:null,student}),auth({staff:null,hadSession:false}),auth({staff:null,hadSession:true})]){
+  const view=show(path,state);expect(screen.queryByText('Protected staff content')).not.toBeInTheDocument();expect(screen.getByRole('heading',{name:state.student?'Access denied':'Staff sign in'})).toBeInTheDocument();view.unmount()
+ }
 })
 it('signs out through the existing auth action and returns to staff sign in', async () => {
  const logout=vi.fn().mockResolvedValue(undefined)

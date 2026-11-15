@@ -4,20 +4,12 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { AuthContext } from '../auth/authContext'
 import type { AuthState } from '../auth/authContext'
-import { StaffGuard, StaffLanding, StaffLogin, StaffForgot } from './StaffPages'
-const staff = {name:'Fictional staff',collegeName:'Fictional college',role:'TRANSPORT_ADMIN' as const}
+import { StaffGuard, StaffLogin, StaffForgot } from './StaffPages'
 const auth=(overrides:Partial<AuthState>={}):AuthState=>({student:null,staff:null,loading:false,error:false,hadSession:false,refresh:vi.fn().mockResolvedValue(undefined),login:vi.fn(),staffLogin:vi.fn(),logout:vi.fn().mockResolvedValue(undefined),...overrides})
 afterEach(()=>{cleanup();vi.unstubAllGlobals()})
-it('shows staff identity and the unavailable state without student navigation',()=>{
- render(<AuthContext.Provider value={auth({staff})}><MemoryRouter><StaffLanding/></MemoryRouter></AuthContext.Provider>)
- expect(screen.getByRole('heading',{name:'Welcome, Fictional staff'})).toBeInTheDocument()
- expect(screen.getByText(/Fictional college · Transport Admin/)).toBeInTheDocument()
- expect(screen.getByRole('link',{name:'Open fleet'})).toHaveAttribute('href','/staff/fleet')
- expect(screen.queryByRole('link',{name:/dashboard/i})).not.toBeInTheDocument()
-})
 it('denies an authenticated student at the staff route',async()=>{
  const student={name:'Student',email:'student@example.test',studentNumber:'1',collegeId:'one',role:'STUDENT'}
- render(<AuthContext.Provider value={auth({student})}><MemoryRouter initialEntries={['/staff']}><Routes><Route element={<StaffGuard/>}><Route path="/staff" element={<StaffLanding/>}/></Route></Routes></MemoryRouter></AuthContext.Provider>)
+ render(<AuthContext.Provider value={auth({student})}><MemoryRouter initialEntries={['/staff']}><Routes><Route element={<StaffGuard/>}><Route path="/staff" element={<h1>Private staff page</h1>}/></Route></Routes></MemoryRouter></AuthContext.Provider>)
  expect(await screen.findByRole('heading',{name:'Access denied'})).toBeInTheDocument()
 })
 it('submits credentials through the staff login action',async()=>{
