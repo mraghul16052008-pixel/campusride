@@ -1,0 +1,79 @@
+# Phase 2.23 Checkpoint B — database foundation verification
+
+Verified against implementation baseline `0bfc4ed910ad4ae644e310610e234c30f6bafb23` on private main. This is local database acceptance only, not actual transport operation, HTTP/browser functionality or production deployment. The [database contract](phase-2.23-local-trip-database.md) describes the implemented policy, SQL functions, bootstrap and remaining Java integration.
+
+## Scope
+
+Added forward-only V22, restricted trip-writer bootstrap, startup privilege checks, fictional JDBC/Flyway tests and documentation. No REST endpoint, production trip Java service, staff/student UI, dependencies, lockfiles, assignment/pass rules, notification or migration beyond V22 was added. All 21 accepted migration files were compared byte-for-byte with the baseline and remain unchanged.
+
+V22 introduces nine tables: personnel, personnel events/requests, concrete bus/personnel resource controls, trips, immutable trip stops, reservation history, trip events/requests. GiST interval exclusion and partial ACTIVE-resource uniqueness serve separate purposes. Deferred commit checks reject contradictions between trip state, unreleased/live resources, stop inventory and latest audit version. Terminal outcomes release claims without rejecting an overrun against a later booking; ten-minute cooldown is checked independently before the next start.
+
+## Environment and actual Flyway execution
+
+Used a separately initialized native PostgreSQL **18.6 (Ubuntu 18.6-0ubuntu0.26.04.1)** cluster listening on **127.0.0.1:48569**, private storage outside the repository. New databases:
+
+- `campusride_demo_223_b_fresh`: actual empty-schema Flyway V1→V22 installation.
+- `campusride_demo_223_b_upgrade`: actual Flyway V1→V21 installation, populated fictional assignment, managed publication, SPECIAL and audit fixtures, then V21→V22 upgrade.
+
+All Flyway execution used `campusride_migrator`, verified non-superuser and NOINHERIT. Role creation/bootstrap used the isolated local operator; credentials remained external/private. The final reviewed bootstrap was executed before the final fresh/upgrade run. No accepted database, existing backend/browser service or earlier cluster was migrated or restarted. Earlier development-attempt databases were retained only in this isolated cluster; checksums were never repaired.
+
+The fresh/upgrade verification passed. Successful history versions are 1–22 in both databases. V1–V21 history rows/checksums and the populated legacy table snapshots were unchanged across upgrade; new trip tables were empty immediately afterward. Public function bodies, ownership, configurations and ACLs matched fresh versus upgrade after all tests. Later reruns validate the prepared databases; new empty databases are required to reproduce installation evidence. Tests never clean/drop a database automatically.
+
+## Backend tests
+
+Final offline Maven backend run completed with **BUILD SUCCESS** in 4 minutes 55 seconds:
+
+| Group | Tests | Failures / errors / skips |
+|---|---:|---:|
+| Existing accepted backend suite | 159 | 0 / 0 / 0 |
+| TripFoundationIntegrationTest | 33 | 0 / 0 / 0 |
+| TripFlywayVerificationTest | 1 | 0 / 0 / 0 |
+| Total | **193** | **0 / 0 / 0** |
+
+The focused targeted verification also passed. Initial development name-resolution errors and incorrectly targeted negative-test assertions were corrected before the final run; earlier failed runs are not counted as success.
+
+The final trip class recorded **36 ordered races with observed blocking PIDs**. Two additional lock gates tested simulated midnight ordering/commit timing, and a third gate established the genuine V17 deadlock cycle. These are database session observations, not a browser performance measurement.
+
+Observed cases include:
+
+- Conflicting bus, driver and optional-conductor reservations: 23P01 with full rollback.
+- Different buses on one route; later nonoverlapping resource reuse.
+- Active bus/driver/conductor protection beyond the old window: 23505; no timestamp-based automatic release.
+- Completion against a waiting later start: P2313 during turnaround, successful start at the exact ten-minute boundary. Early finish and overrun both retain history and release claims atomically.
+- Competing starts and cancellation/start in both orders: one transition, stale loser P2303.
+- Maintenance, route/stop/personnel deactivation, staff suspension/grant revocation and college suspension in both orders; current restored authorization is required to reconcile an active trip.
+- Actual V21 closure/supersession and actual V8 SPECIAL/CANCELLED/college-closure publication in both orders. Changed/ineligible sources reject without mutation; start-first retains original history and permits terminal recording.
+- SPECIAL original-parent/event provenance, published exception immutability, unmanaged source rejection and closure precedence. A management-version-only change preserves the material fingerprint and is recorded separately at start.
+- Same-key concurrent replay commits one result; changed payload conflicts. Revoked authority cannot replay a prior result.
+- Audit failure rollback; injected 40001 request-write failures retry at most three fresh transactions with one final event/result. This injected serialization test is distinct from the real deadlock evidence below.
+- Cross-college resource rejection, FK 23503, immutable history/snapshot protection, direct-write 42501, startup rejection of a column-only INSERT grant and temporary-schema shadowing resistance.
+- Explicit NO_CONDUCTOR, personnel versions/audit, prohibition of active crew edits and deferred rejection of contradictory live claims at commit.
+- Timed endpoints, null intermediate times, preserved legacy microsecond precision, duration/start boundaries, canonical Unicode/escaping/null bytes and SHA-256 agreement with Java.
+- Java/PostgreSQL instant agreement for UTC, Asia/Kolkata, Pacific/Kiritimati, America/New_York and Australia/Lord_Howe. PostgreSQL and Java reject tested spring gaps/fall overlaps; Java-facing code must still fail closed on timezone-database disagreement.
+
+## Genuine deadlock and fresh retry
+
+The final trip test reproduced the existing V17 route-row/advisory inversion with real independent sessions. JDBC observed literal **40P01**. Runtime PID **92074**, fixture PID **92075**; aborted transaction **10324**, retry transaction **10326**; original request key `e04f5054-7caf-493b-88e9-e3c32c981e51`. Exactly one trip event and request remained. The conflicting route-stop change was rejected with 23514. The database deadlock counter increased **0→2** during the full run, which includes the accepted assignment deadlock test and this new trip test. No global deadlock-freedom claim is made.
+
+The production functions do not restart transactions. A future authorized service must implement the documented bounded READ COMMITTED whole-transaction retry/uncertain-commit contract. The non-HTTP tests verify fresh transactions and preserved keys; no production API/service layer was silently added.
+
+## Privilege and fixture cleanup
+
+Final inspection of both databases confirmed:
+
+- `campusride_trip_writer` is NOLOGIN/NOINHERIT with no superuser, CREATEDB, CREATEROLE or BYPASSRLS flags, no table/schema ownership, and exactly three owned functions: personnel command, trip command and authenticated occurrence inspection.
+- Runtime has no writer membership, no schema CREATE and zero direct mutation privileges on the nine new tables, including column-level grants and TRUNCATE. Writer cannot execute existing assignment/schedule lifecycle entry points.
+- PUBLIC has no new helper/entry-point execution grants. Trusted search paths and qualified references remain in place.
+- Temporary writer schema CREATE was revoked. The negative-test runtime column INSERT grant was revoked and startup checks passed afterward.
+- The fixture-only parameter-specific `deadlock_timeout` SET permission was revoked immediately after each test process. Final ACL has no parameter row, and both migrator/runtime report SET=false. Runtime never received this permission; cluster-wide detector settings were not changed.
+- Private fixture clock/schema, audit/request fault triggers and temporary helper references were removed. Public function definitions/owners/ACLs match the untouched upgraded installation. No inconsistent active/terminal reservation remained.
+
+Midnight tests used a private fixture clock installed/restored in the disposable database. They prove post-lock decision ordering and accepted-before-midnight commit behavior, not a real wall-clock midnight crossing. No clock input or override exists in the production SQL contract.
+
+## Limits and next gate
+
+Database foundation: **GO for separately authorized Checkpoint C API implementation**. HTTP role/CSRF/no-store/error mapping, production retry service, minimum-data read models and browser workflows remain unimplemented and unverified for trips. Existing backend regression coverage passed, but this is not certification of distributed operation or permanent absence of unrelated races.
+
+Timezone offset enumeration and college-wide serialization prioritize correctness; high-volume latency/throughput and production migration lock impact are not established by fictional fixtures. No real personnel, trip, passenger, GPS or operational data was used. The experimental cluster was stopped normally after final inspection, retaining private evidence and disposable data. A read-only check confirmed the established browser database remains at V21. Existing local V21 environments require the reviewed writer bootstrap before a future V22 startup; they were deliberately left unchanged here.
+
+Local detailed logs and final audit are outside version control under `/tmp/campusride-phase223-b/`. Do not publish that directory wholesale: it also contains private generated test credentials and disposable database storage. Only reviewed code, tests and this documentation belong in Git.
