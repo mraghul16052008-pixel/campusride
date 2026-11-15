@@ -20,3 +20,7 @@ it('opens and closes a dialog with the keyboard and restores focus', async () =>
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
  expect(trigger).toHaveFocus()
 })
+it('retains both external descriptions and its own hint', () => {
+ render(<><p id="extra-help">Additional guidance</p><Input label="Example" hint="Built-in hint" aria-describedby="extra-help"/></>)
+ expect(screen.getByRole('textbox', { name: 'Example' })).toHaveAccessibleDescription('Additional guidance Built-in hint')
+})

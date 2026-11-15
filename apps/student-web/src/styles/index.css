@@ -20,3 +20,7 @@ body { margin: 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
 
 [data-reduce-motion] *, [data-reduce-motion] *::before, [data-reduce-motion] *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+
+/* Staff form boundaries remain distinguishable against white and light surfaces. */
+.staff-portal input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.staff-portal select, .staff-portal textarea { border-color: #64748b; }
