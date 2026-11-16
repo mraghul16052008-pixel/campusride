@@ -1,5 +1,7 @@
 # Phase 2.23 Checkpoint B — trip operations database foundation
 
+This section preserves the accepted Checkpoint B database contract. Checkpoint C adds the [personnel and trip REST APIs](phase-2.23-trip-api.md) without changing V22; statements below about deferred Java/HTTP work describe the Checkpoint B boundary.
+
 This checkpoint supplies PostgreSQL structures and controlled SQL functions only. There are no trip REST endpoints, staff pages, driver/conductor logins or actual dispatch integrations. Records describe Transport Admin decisions, not independently verified vehicle movement or professional qualifications. Use fictional local data only. Existing assignments, schedules, Digital Pass, student workflows and V1–V21 migrations are unchanged.
 
 ## Bootstrap and migration order
