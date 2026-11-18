@@ -47,8 +47,8 @@ public class AuthController {
     @GetMapping("/me") public Map<String,Object> me(org.springframework.security.core.Authentication auth) {
         var principal=(PrincipalState) auth.getPrincipal(); return profile(store.byId(principal.userId()).orElseThrow());
     }
-    @GetMapping("/session") public ResponseEntity<?> session(org.springframework.security.core.Authentication auth) {
-        Object p=auth.getPrincipal(); Object body=p instanceof PrincipalState s ? profile(store.byId(s.userId()).orElseThrow()) : StaffAuthController.profile(staff.byId(((StaffPrincipal)p).staffId()).orElseThrow());
+    @GetMapping("/session") public ResponseEntity<?> session(org.springframework.security.core.Authentication auth,HttpServletRequest req) {
+        Object p=auth.getPrincipal(); Object body=p instanceof PrincipalState s ? profile(store.byId(s.userId()).orElseThrow()) : StaffAuthController.profile(staff.byId(((StaffPrincipal)p).staffId()).orElseThrow(),req.getSession(false),sessions);
         return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(body);
     }
     @PostMapping("/logout") public ResponseEntity<Void> logout(HttpServletRequest req, HttpServletResponse res) {

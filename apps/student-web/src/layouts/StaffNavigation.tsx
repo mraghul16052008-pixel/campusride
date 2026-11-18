@@ -1,4 +1,4 @@
-import { BusFront, CalendarDays, LayoutDashboard, Route, UsersRound, UserRound } from 'lucide-react'
+import { BusFront, CalendarDays, ClipboardList, ContactRound, LayoutDashboard, Route, UsersRound, UserRound } from 'lucide-react'
 import { Link, NavLink } from 'react-router-dom'
 
 const items = [
@@ -7,6 +7,8 @@ const items = [
  { title: 'Routes & Stops', path: '/staff/routes', icon: Route },
  { title: 'Student Assignments', path: '/staff/assignments', icon: UsersRound },
  { title: 'Planned Schedules', path: '/staff/schedules', icon: CalendarDays },
+ { title: 'Trip Operations', path: '/staff/trips', icon: ClipboardList },
+ { title: 'Personnel', path: '/staff/personnel', icon: ContactRound },
  { title: 'Staff Account / Session', path: '/staff/account', icon: UserRound },
 ]
 

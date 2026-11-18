@@ -56,6 +56,7 @@ class StaffIdentityIntegrationTest {
   assertThat(request(c,"POST","/api/v1/auth/login",studentLogin,csrf(c)).statusCode()).isEqualTo(200);
   assertThat(request(c,"GET","/api/v1/staff/me",null,null).statusCode()).isEqualTo(403);
   assertThat(request(c,"GET","/api/v1/students/me",null,null).statusCode()).isEqualTo(200);
+  var studentSession=request(c,"GET","/api/v1/auth/session",null,null);assertThat(studentSession.statusCode()).isEqualTo(200);assertThat(studentSession.body()).contains("STUDENT").doesNotContain("sessionBinding");
   assertThat(request(c,"POST","/api/v1/staff/auth/login",login,csrf(c)).statusCode()).isEqualTo(200);
   jdbc.update("UPDATE staff_accounts SET status='SUSPENDED' WHERE id=?",staff);jdbc.update("UPDATE staff_accounts SET status='ACTIVE' WHERE id=?",staff);
   assertThat(request(c,"GET","/api/v1/staff/me",null,null).statusCode()).isEqualTo(401);
@@ -66,6 +67,24 @@ class StaffIdentityIntegrationTest {
   jdbc.update("UPDATE staff_role_grants SET revoked_at=now() WHERE id=?",grant);
   assertThat(request(c,"GET","/api/v1/staff/me",null,null).statusCode()).isEqualTo(401);
   assertThat(jdbc.queryForObject("SELECT count(*) FROM staff_access_events WHERE staff_id=? AND event_type='ROLE_REVOKED'",Integer.class,staff)).isEqualTo(1);
+ }
+ @Test void authenticatedSessionBindingIsConsistentNonAuthorizingAndRotated()throws Exception{
+  UUID college=UUID.randomUUID(),staff=UUID.randomUUID();String email=staff+"@example.test",secret=UUID.randomUUID()+UUID.randomUUID().toString();
+  jdbc.update("INSERT INTO colleges(id,code,name,status) VALUES(?,?,?,'ACTIVE')",college,college.toString(),"Fictional binding college");
+  jdbc.update("INSERT INTO staff_accounts(id,college_id,email,display_name,status,password_hash,email_verified_at) VALUES(?,?,?,?,'ACTIVE',?,now())",staff,college,email,"Fictional binding staff",passwords.encode(secret));
+  jdbc.update("INSERT INTO staff_role_grants(id,college_id,staff_id,role_code) VALUES(?,?,?,'TRANSPORT_ADMIN')",UUID.randomUUID(),college,staff);
+  var json=tools.jackson.databind.json.JsonMapper.builder().build();var c=client();String login=json.writeValueAsString(Map.of("email",email,"password",secret));
+  var first=request(c,"POST","/api/v1/staff/auth/login",login,csrf(c));assertThat(first.statusCode()).isEqualTo(200);assertThat(first.headers().firstValue("Cache-Control").orElse("")).contains("no-store");String binding=json.readTree(first.body()).get("sessionBinding").asText();assertThat(UUID.fromString(binding).version()).isEqualTo(4);
+  for(String path:List.of("/api/v1/auth/session","/api/v1/staff/me")){
+   var response=request(c,"GET",path,null,null);assertThat(response.statusCode()).isEqualTo(200);assertThat(response.headers().firstValue("Cache-Control").orElse("")).contains("no-store");assertThat(json.readTree(response.body()).get("sessionBinding").asText()).isEqualTo(binding);
+   var anonymous=client().send(HttpRequest.newBuilder(URI.create("http://localhost:"+port+path)).header("X-Session-Binding",binding).GET().build(),HttpResponse.BodyHandlers.ofString());assertThat(anonymous.statusCode()).isEqualTo(401);assertThat(anonymous.body()).doesNotContain(binding,"sessionBinding");
+  }
+  assertThat(request(c,"POST","/api/v1/staff/personnel","{}",null).statusCode()).isEqualTo(403);
+  assertThat(request(c,"POST","/api/v1/auth/logout",null,csrf(c)).statusCode()).isEqualTo(204);
+  assertThat(request(c,"GET","/api/v1/auth/session",null,null).statusCode()).isEqualTo(401);
+  var second=request(c,"POST","/api/v1/staff/auth/login",login,csrf(c));assertThat(second.statusCode()).isEqualTo(200);assertThat(json.readTree(second.body()).get("sessionBinding").asText()).isNotEqualTo(binding);
+  jdbc.update("UPDATE staff_accounts SET status='SUSPENDED' WHERE id=?",staff);
+  var revoked=request(c,"GET","/api/v1/auth/session",null,null);assertThat(revoked.statusCode()).isEqualTo(401);assertThat(revoked.body()).doesNotContain("sessionBinding");
  }
  @Test void staffResetTokensAreConcurrentSingleUse()throws Exception{
   String suffix=UUID.randomUUID().toString(),email="staff-reset-"+suffix+"@example.test";UUID college=UUID.randomUUID(),staff=UUID.randomUUID();

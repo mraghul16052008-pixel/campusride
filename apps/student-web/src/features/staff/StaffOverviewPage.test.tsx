@@ -6,7 +6,7 @@ import { AuthContext } from '../auth/authContext'
 import type { AuthState } from '../auth/authContext'
 import { StaffOverviewPage } from './StaffOverviewPage'
 import { StaffAccountPage } from './StaffAccountPage'
-const staff={name:'Fictional staff',collegeName:'Fictional college',role:'TRANSPORT_ADMIN' as const}
+const staff={name:'Fictional staff',collegeName:'Fictional college',sessionBinding:'11111111-1111-4111-8111-111111111111',role:'TRANSPORT_ADMIN' as const}
 const auth=(more:Partial<AuthState>={}):AuthState=>({staff,student:null,loading:false,error:false,hadSession:true,refresh:vi.fn().mockResolvedValue(undefined),login:vi.fn(),logout:vi.fn().mockResolvedValue(undefined),...more})
 const response=(value:unknown,status=200)=>({ok:status<400,status,json:async()=>value})
 function mockFetch(handler?:(url:string)=>unknown){return vi.fn(async (url:string)=>{const special=handler?.(url);if(special!==undefined)return special; if(url.includes('/fleet/'))return response({items:[{id:'b',displayName:'Fictional bus',code:'BUS',capacity:20,status:'ACTIVE'}],nextCursor:'more'});if(url.includes('/routes'))return response({items:[{id:'r',name:'Fictional route',code:'RT',direction:'INBOUND',status:'ACTIVE'}],nextCursor:null});return response({items:[{id:url.includes('DRAFT')?'d':'p',routeName:url.includes('DRAFT')?'Draft route':'Published route',direction:'INBOUND',effectiveFrom:'2027-01-01',effectiveThrough:'2027-12-31'}],nextCursor:null})})}

@@ -6,7 +6,7 @@ import {AuthContext} from '../auth/authContext'
 import type {AuthState} from '../auth/authContext'
 import {ScheduleCreatePage,ScheduleDetailPage,ScheduleEditPage,ScheduleListPage} from './SchedulePages'
 import type {Schedule} from './scheduleManagementApi'
-const auth:AuthState={student:null,staff:{name:'Fictional staff',collegeName:'Fictional college',role:'TRANSPORT_ADMIN'},loading:false,error:false,hadSession:true,refresh:vi.fn(),login:vi.fn(),logout:vi.fn()}
+const auth:AuthState={student:null,staff:{name:'Fictional staff',collegeName:'Fictional college',sessionBinding:'11111111-1111-4111-8111-111111111111',role:'TRANSPORT_ADMIN'},loading:false,error:false,hadSession:true,refresh:vi.fn(),login:vi.fn(),logout:vi.fn()}
 const stops=[{routeStopId:'stop-a',code:'S1',name:'First stop',status:'ACTIVE',stopOrder:1,plannedTime:'08:00:00'},{routeStopId:'stop-b',code:'S2',name:'Campus stop',status:'ACTIVE',stopOrder:2,plannedTime:null}]
 const item:Schedule={id:'schedule-a',routeId:'route-a',routeCode:'R1',routeName:'Fictional route',routeStatus:'ACTIVE',direction:'INBOUND',status:'DRAFT',managementVersion:0,managedByStaff:true,effectiveFrom:'2027-01-01',effectiveThrough:'2027-01-08',timezone:'Asia/Kolkata',serviceDate:'2027-01-01',applicability:'DRAFT',weekdays:[1,2],stops}
 const response=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}})

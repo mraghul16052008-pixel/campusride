@@ -28,3 +28,10 @@ export const ScheduleListPage = lazy(() => import('../features/staff-schedules/S
 export const ScheduleCreatePage = lazy(() => import('../features/staff-schedules/SchedulePages').then(module => ({ default: module.ScheduleCreatePage })))
 export const ScheduleDetailPage = lazy(() => import('../features/staff-schedules/SchedulePages').then(module => ({ default: module.ScheduleDetailPage })))
 export const ScheduleEditPage = lazy(() => import('../features/staff-schedules/SchedulePages').then(module => ({ default: module.ScheduleEditPage })))
+
+export const PersonnelListPage = lazy(() => import('../features/staff-trips/PersonnelPages').then(module => ({default:module.PersonnelListPage})))
+export const PersonnelCreatePage = lazy(() => import('../features/staff-trips/PersonnelPages').then(module => ({default:module.PersonnelCreatePage})))
+export const PersonnelDetailPage = lazy(() => import('../features/staff-trips/PersonnelPages').then(module => ({default:module.PersonnelDetailPage})))
+export const TripListPage = lazy(() => import('../features/staff-trips/TripPages').then(module => ({default:module.TripListPage})))
+export const TripCreatePage = lazy(() => import('../features/staff-trips/TripPages').then(module => ({default:module.TripCreatePage})))
+export const TripDetailPage = lazy(() => import('../features/staff-trips/TripPages').then(module => ({default:module.TripDetailPage})))

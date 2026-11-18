@@ -5,7 +5,7 @@ import {afterEach,expect,it,vi} from 'vitest'
 import {AuthContext} from '../auth/authContext'
 import type {AuthState} from '../auth/authContext'
 import {AssignmentCreatePage,AssignmentDetailPage,AssignmentListPage} from './AssignmentPages'
-const auth:AuthState={student:null,staff:{name:'Fictional',collegeName:'Fictional',role:'TRANSPORT_ADMIN'},loading:false,error:false,hadSession:true,refresh:vi.fn(),login:vi.fn(),logout:vi.fn()}
+const auth:AuthState={student:null,staff:{name:'Fictional',collegeName:'Fictional',sessionBinding:'11111111-1111-4111-8111-111111111111',role:'TRANSPORT_ADMIN'},loading:false,error:false,hadSession:true,refresh:vi.fn(),login:vi.fn(),logout:vi.fn()}
 const student={id:'student-1',studentNumber:'S1',displayName:'Fictional student',eligible:true},bus={id:'bus-1',code:'B1',displayName:'College bus',capacity:40},route={id:'route-1',code:'R1',name:'College route',direction:null},stops=[{id:'stop-1',code:'S1',name:'First stop',stopOrder:1},{id:'stop-2',code:'S2',name:'Last stop',stopOrder:2}]
 const assignment={id:'assignment-1',studentName:student.displayName,studentNumber:student.studentNumber,direction:'INBOUND',validFrom:'2027-01-01',validThrough:null,busCode:'B1',busName:'College bus',busStatus:'ACTIVE',routeCode:'R1',routeName:'College route',routeDirection:null,boardingStop:'First stop',alightingStop:'Last stop',auditAt:null,actorName:null}
 const response=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}})

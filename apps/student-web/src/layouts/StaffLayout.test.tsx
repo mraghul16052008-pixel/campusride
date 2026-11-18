@@ -8,7 +8,7 @@ import { StaffGuard } from '../features/staff/StaffPages'
 import { routeDefinitions } from '../app/router'
 import { StaffLayout } from './StaffLayout'
 
-const staff = { name: 'Fictional staff', collegeName: 'Fictional college', role: 'TRANSPORT_ADMIN' as const }
+const staff = { name: 'Fictional staff', collegeName: 'Fictional college', sessionBinding:'11111111-1111-4111-8111-111111111111',role:'TRANSPORT_ADMIN' as const }
 const auth = (extra: Partial<AuthState> = {}): AuthState => ({ student: null, staff, hadSession: true, loading: false, error: false, refresh: vi.fn().mockResolvedValue(undefined), login: vi.fn(), logout: vi.fn().mockResolvedValue(undefined), ...extra })
 const paths = [
  ['/staff','Overview'], ['/staff/account','Staff Account / Session'], ['/staff/fleet','Fleet'], ['/staff/fleet/new','Fleet'], ['/staff/fleet/bus-1','Fleet'],

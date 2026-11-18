@@ -5,7 +5,7 @@ import { afterEach,expect,it,vi } from 'vitest'
 import { AuthContext } from '../auth/authContext'
 import type { AuthState } from '../auth/authContext'
 import { RouteListPage, RouteCreatePage, RouteDetailPage } from './RoutePages'
-const staff={name:'Fictional staff',collegeName:'Fictional college',role:'TRANSPORT_ADMIN' as const}
+const staff={name:'Fictional staff',collegeName:'Fictional college',sessionBinding:'11111111-1111-4111-8111-111111111111',role:'TRANSPORT_ADMIN' as const}
 const auth:AuthState={student:null,staff,loading:false,error:false,hadSession:true,refresh:vi.fn(),login:vi.fn(),logout:vi.fn()}
 const stop={id:'cae288a7-ae54-4e2c-9055-1128d2aaa001',code:'FIRST',name:'First stop',status:'ACTIVE',createdAt:'2026-01-01T00:00:00Z'}
 const route={id:'cae288a7-ae54-4e2c-9055-1128d2aaa002',code:'IN-1',name:'Fictional route',status:'ACTIVE',direction:'INBOUND',createdAt:'2026-01-01T00:00:00Z',stops:[{...stop,order:1},{...stop,id:'next',code:'NEXT',name:'Next stop',order:2}]}

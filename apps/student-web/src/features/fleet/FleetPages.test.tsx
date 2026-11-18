@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { AuthContext } from '../auth/authContext'
 import type { AuthState } from '../auth/authContext'
 import { FleetListPage, FleetCreatePage, FleetDetailPage } from './FleetPages'
-const staff={name:'Fictional staff',collegeName:'Fictional college',role:'TRANSPORT_ADMIN' as const}
+const staff={name:'Fictional staff',collegeName:'Fictional college',sessionBinding:'11111111-1111-4111-8111-111111111111',role:'TRANSPORT_ADMIN' as const}
 const auth:AuthState={student:null,staff,loading:false,error:false,hadSession:true,refresh:vi.fn(),login:vi.fn(),logout:vi.fn()}
 const bus={id:'f43de402-4dda-49e3-a815-b3fdaee9d2af',code:'BUS-1',displayName:'Fictional bus',capacity:40,status:'ACTIVE',version:0,createdAt:'2026-01-01T00:00:00Z'}
 const response=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json'}})

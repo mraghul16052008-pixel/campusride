@@ -6,7 +6,7 @@ import {AuthContext} from '../auth/authContext'
 import type {AuthState} from '../auth/authContext'
 import {ScheduleDetailPage} from './SchedulePages'
 import type {Schedule} from './scheduleManagementApi'
-const auth:AuthState={status:'authenticated',user:null,staff:{id:'staff-a',name:'Fictional staff',collegeName:'Fictional college',role:'TRANSPORT_ADMIN'},refresh:vi.fn(),signOut:vi.fn()} as unknown as AuthState
+const auth:AuthState={status:'authenticated',user:null,staff:{id:'staff-a',name:'Fictional staff',collegeName:'Fictional college',sessionBinding:'11111111-1111-4111-8111-111111111111',role:'TRANSPORT_ADMIN'},refresh:vi.fn(),signOut:vi.fn()} as unknown as AuthState
 const item:Schedule={id:'publication-a',routeId:'route-a',routeCode:'R1',routeName:'Fictional route',routeStatus:'ACTIVE',direction:'INBOUND',status:'PUBLISHED',managementVersion:1,managedByStaff:true,effectiveFrom:'2027-01-01',effectiveThrough:'2027-01-08',serviceDate:'2027-01-01',timezone:'Asia/Kolkata',applicability:'EFFECTIVE',weekdays:[1,2,3,4,5,6,7],stops:[{routeStopId:'stop-a',code:'A',name:'First stop',status:'ACTIVE',stopOrder:1,plannedTime:'08:00:37'}]}
 const draft:Schedule={...item,id:'draft-a',status:'DRAFT',managementVersion:3,effectiveFrom:'2027-01-04',applicability:'DRAFT'}
 const response=(b:unknown,status=200)=>new Response(JSON.stringify(b),{status,headers:{'Content-Type':'application/json'}})

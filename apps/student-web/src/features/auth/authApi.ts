@@ -1,5 +1,5 @@
 export type Student = { name: string; email: string; studentNumber: string; collegeId: string; role: string }
-export type Staff = { name: string; collegeName: string; role: 'TRANSPORT_ADMIN' }
+export type Staff = { name: string; collegeName: string; role: 'TRANSPORT_ADMIN'; sessionBinding:string }
 export class ApiError extends Error { status: number; constructor(status: number) { super('Request failed'); this.status = status } }
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
  const response = await fetch(`/api/v1/auth${path}`, { credentials: 'same-origin', cache: 'no-store', ...options })
