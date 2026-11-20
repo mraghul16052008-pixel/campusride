@@ -174,3 +174,99 @@ Only response-loss interception followed a real committed mutation; it did not f
 This is local fictional development acceptance. No production deployment, full WCAG certification, verified professional qualifications or live vehicle tracking is claimed. Native browser full-page screenshots at page zoom can crop incorrectly; DOM bounds and direct viewport capture are used to distinguish capture behavior from layout. Pending requests intentionally do not survive full reload or a new authenticated session. Trip lists use at most ten additional detail reads per page for immutable labels; higher-volume performance and distributed sessions remain unestablished. No automatic mutation replay occurs on focus.
 
 Supplemental actual Chrome checks passed for existing fleet/routes/assignment/schedule pages and their supported read APIs, a second-bus CREATE with real ASSIGNED-conductor crew, real CANCEL, keyboard dialog entry/Tab containment/Escape/focus restoration, and 768px tablet layout. ABORT review/Escape used an explicitly intercepted ACTIVE detail read on a dedicated terminal fictional trip; **no abortion mutation was sent in Chrome**. Actual abortion, terminal immutability, tenant and suspension races remain covered by the unchanged real PostgreSQL backend suite. A direct Chrome viewport capture and DOM bounds confirmed native 200% layout after the full-page capture limitation was identified.
+
+## Checkpoint E — historical final integration NO-GO
+
+Acceptance baseline: private main `b747116a846650b9c7dc608d3109ef323b11ee0f`, verified equal locally/remotely with a clean tree before this checkpoint. Checkpoints A–D remain historical accepted local-development work: A establishes the trip contract; B implements V22 and restricted writers; C supplies personnel/trip APIs, current authorization and whole-transaction retries; D adds staff UI and the authenticated session-binding response/recovery contract. Checkpoint E introduces no new operational feature or Phase 2.24 work.
+
+**The initial Checkpoint E review ended in a NO-GO for final Phase 2.23 acceptance.** The original Chrome finding blocked release acceptance. The later, separately authorized defensive repair stabilization is recorded below.
+
+### Critical cross-session request-intent blocker
+
+In a historical Chrome check with disposable fictional fixtures, staff registration committed in college A and its response was lost. The browser retained the reviewed command across a change to a staff session for college B. Recovery returned **HTTP 201** and created a second personnel identity in college B.
+
+Independent database inspection confirms **two personnel rows in two different colleges, with two REGISTER events and two request receipts** for this reproduction. No session binding, cookie, password or token was logged/persisted as evidence. Records remain in the dedicated fictional browser database for investigation.
+
+The SQL writers correctly authorized the currently authenticated staff and tenant. The original HTTP command contract lacked a precondition tying the reviewed command to the request's authenticated session. Actor-scoped idempotency treated the request as new in college B. Browser session-change notifications could arrive after a command had already been sent.
+
+The NO-GO review proposed a server-enforced expected-session precondition. The later repair retains HttpOnly authentication, current authorization, college scoping and CSRF, and compares the reviewed binding against the registered request session.
+
+### Narrow CSRF-retry regression found and fixed locally
+
+A separate failing frontend test and actual Chrome reproduction showed that CSRF rejection of an uncertain retry discarded the original frozen command. CSRF rejected the retry before receipt lookup, so this did not establish whether the original request committed. The local `TripReviewGuard` fix retains that command and revalidates authentication; only the same confirmed session may recover it. Actual Chrome then completed a third identical-body/key attempt with HTTP 200 replay after real HTTP 403 CSRF rejection. Only the CSRF-token response was deliberately made invalid; the server's CSRF protection remained enabled.
+
+The added frontend regression initially failed with the pending command becoming null and passed after the handler fix. This CSRF change preceded the server-side session precondition.
+
+### Environment, Flyway, privileges and concurrency
+
+Verified and reused the existing dedicated PostgreSQL 18.6 browser cluster at **127.0.0.1:37725**, database `campusride_demo_223_d_unblock_20261118`, owned by non-superuser `campusride_migrator`, with V22 and private credential handling intact. Existing D rows/history were preserved; E provisioned new fictional colleges, accounts, buses, publication and crew in that database. Backend/frontend development servers remained the existing dedicated services.
+
+A separately initialized acceptance-only PostgreSQL 18.6 cluster at **127.0.0.1:47827** supplied new guarded `campusride_demo_223_b_fresh` and `campusride_demo_223_b_upgrade` databases, respecting the committed verification-name guard. No old database was reset, dropped or implicitly migrated. Actual fresh V1→V22 and populated V21→V22 Flyway migration/validation passed, preserving V1–V21 history and historical assignment/schedule snapshots. Both installations have 22 successful versions. All 22 migration source files match the accepted D baseline byte-for-byte.
+
+Runtime direct protected-table mutation rights remain zero, including the accepted column-grant/startup checks. Runtime has no trip-writer membership; the trip writer owns exactly three controlled functions, has no schema CREATE and retains NOLOGIN/NOINHERIT without elevated flags. Final public function definitions, owners and ACLs match between fresh and upgrade. Fixture clock overrides/fault instrumentation were restored; `trip_test` is absent and terminal unreleased/active reservation count is zero in both verification databases. Browser E's COMPLETED, ABORTED and CANCELLED trips also have zero unreleased/active claims.
+
+The full unchanged backend suite passed **220 tests, zero failures/errors/skips**, including real independent-session resource/source/auth races, both relevant orderings, timezone precision/gaps/overlaps, source provenance, idempotency, rollback and midnight decisions. Genuine **40P01** was observed with database sessions 44366/44367 (aborted transaction 2962, fresh retry 2964), and production API service session 41801 versus fixture session 46236 (transaction 4356→4358, one committed event). No global deadlock-freedom claim is made.
+
+Temporary parameter-specific SET on `deadlock_timeout` was granted only to the verified acceptance fixture migrator and revoked in the runner's finally block. Final fixture/runtime SET privileges are **false/false**, with **zero parameter ACL rows**. Runtime never received the grant. Existing browser-cluster identities did not receive it.
+
+### Actual Chrome integration findings
+
+- Real staff login, personnel REGISTER/UPDATE/history with long names and review reasons.
+- Existing staff assignment creation through its reviewed UI, with capacity checks/history; existing Fleet, Routes and Schedules pages remained accessible.
+- Real authoritative route/date/source preview, bus selection and trip CREATE.
+- Real ASSIGNED conductor CREW → START → COMPLETE on one bus.
+- Real explicit NO_CONDUCTOR CREW → START → ABORT on a separate bus/driver.
+- A third separate PLANNED → CANCELLED flow.
+- All starts used actual wall-clock service-date/start windows. No browser clock override, backdating, fake lifecycle result or intercepted ACTIVE detail was used for these E mutations.
+- All 17 source/route/stop/assignment/publication/history table snapshots for the E college were unchanged across the trip operations. Recorded trip history remains immutable and terminal claims are released.
+- Staff sign-out returned session HTTP 401 and cleared protected content. Fictional student staff UI denial and staff API HTTP 403 passed.
+- Student Digital Pass issued/rendered privately after trip terminal recording, and My Bus, Route Stops, Schedule, Profile, Settings and Dashboard pages rendered. QR credentials/tokens were not captured in screenshots/logs.
+- Trip detail/history reflow at 1440, 1024, 768, 390 and 320 CSS pixels, mobile drawer containment, Shift+Tab, Escape and focus restoration passed.
+
+Response loss, a deliberately invalid CSRF-token response, and notification-free session replacement were controlled fault inputs; database mutations and resulting HTTP receipts were real. Checkpoint D's historical native 200% zoom evidence remains valid historical evidence, but E's new native/higher-zoom audit, complete remaining auth matrix, additional dialog coverage and production cold-route observations were **not completed after the critical blocker was found**. Manual screen-reader, on-screen keyboard and physical touch-target auditing remain unverified. No full WCAG certification is claimed.
+
+### Regression/build results and remaining work
+
+Baseline frontend rerun passed **226 tests**. After adding the CSRF-retry regression and narrow fix, the full frontend suite passed **227 tests**, zero failures; the count increase is exactly the new regression test. TypeScript, ESLint and production build passed. Main JavaScript is approximately **410.75 kB raw / 126.70 kB gzip**, compared with D's 410.69/126.70. No warning threshold, dependency, lockfile, configuration, migration or backend source was changed. Existing lazy personnel/trip modules remain separate chunks; E did not complete a fresh production-route network/cache audit or claim that static/build evidence proves it.
+
+The Digital Pass concurrency concern remains on the quality backlog despite the passing backend run and successful single browser issuance. Distributed sessions, college-wide lock throughput, timezone resolver performance, real transport operations and deployment remain unestablished. No GPS/ETA, boarding, attendance, passenger manifests, notifications, driver login or Phase 2.24 feature was added.
+
+The work at this point was local and uncommitted. The NO-GO decision remained in effect pending the expected-session repair and final acceptance evidence.
+
+### Checkpoint E repair follow-up (2026-11-19)
+
+The earlier NO-GO evidence above records the original behavior. The repair requires exactly one `X-Expected-Staff-Session` header on personnel and trip mutation requests. The value is the canonical session UUID from the staff profile when the review opens. The client freezes it with the original path, serialized body and idempotency key. Preview and reads retain their existing contracts.
+
+All eight mutation routes pass the actual HTTP request to the service. The service compares the header with the live registry binding for the authenticated staff principal and the existing HTTP session before opening a write transaction. A missing, malformed or mismatched header returns HTTP 409 with `SESSION_CONTEXT_CHANGED` and `Cache-Control: no-store`. A missing or invalid registered session returns 401. The server checks the same authenticated session and binding before each transaction attempt and again before commit. Authentication, CSRF, tenant checks and V22 authorization still apply. A later session change cannot retroactively invalidate a decision that already committed.
+
+The pending-review UI discards a command on `SESSION_CONTEXT_CHANGED` and refreshes the session. A CSRF rejection instead quarantines the uncertain command while the application checks session continuity. An explicit retry in a confirmed matching session preserves the original binding, body and key.
+
+The defensive HTTP integration tests cover all eight routes with missing, malformed and unrelated bindings, legitimate same-session replay, and rejection of the old binding for a fresh session, a same-name colleague and another college. Negative checks also cover anonymous, student and missing-CSRF requests. The original cross-session Chrome case remained unverified after the repair.
+
+Actual Chrome against the production frontend build verified a legitimate same-session replay after dropping only a committed response. The replay returned the original receipt, with one personnel row, registration event and request in PostgreSQL. Chrome verified that the cold student dashboard did not fetch the staff Personnel or Trip pages, that the student was denied the staff route, and that the staff trip deep link loaded its own page chunk. The list reflowed at 1440, 1024, 768, 390 and 320 CSS pixels and at native Chrome 200% zoom.
+
+The full frontend suite passed 228 tests, including the preserved CSRF regression and a new mismatch test. TypeScript, ESLint and the build passed. The initial Java run compiled an intermediate handler and exposed a fixture setup issue when requesting a CSRF token from an invalidated client. The final suite uses the explicit controller path and a fresh client for that case.
+
+The final backend run passed 222 tests with zero failures, errors or skips, including 26 trip API tests. The new tests added two cases to the accepted 220-test suite. Rejection cases preserved the original one registration and one request and created no other-college registration. The existing suite also covered revoked staff and invalidated or expired sessions. Flyway validation passed on both retained acceptance databases. A genuine API deadlock (SQLSTATE 40P01) retried in a fresh transaction, with transaction IDs 16257 and 16259 and one committed event.
+
+The two acceptance databases and browser database each report V22, zero runtime direct mutation grants on the nine protected tables, exactly three functions owned by the trip writer, no runtime writer membership, and no writer schema CREATE. The acceptance runner revoked its fixture grant. Both runtime and migrator lack SET permission on `deadlock_timeout`, the parameter ACL is absent, and no trip-test schema remains. All 22 migration sources match the accepted baseline byte for byte. Dependencies, lockfiles and role configuration have no changes.
+
+The production main asset measured 411.07 kB raw and 126.79 kB gzip. Personnel and Trip pages loaded as separate chunks, at 7.35 kB and 18.47 kB raw. At the end of that run the repair was local and uncommitted. Full Checkpoint E release acceptance remained open.
+
+Repair file inventory. Backend: `TripOperationController.java`, `TripOperationService.java`, `TripOperationApiIntegrationTest.java`. Frontend: `tripApi.ts`, `TripShared.tsx`, `TripReviewGuard.tsx`, `TripPages.tsx`, `TripPages.test.tsx`. Documentation: this report.
+
+### Defensive stabilization verification (2026-11-20)
+
+Local and private GitHub `main` both started at Checkpoint D commit `b747116a846650b9c7dc608d3109ef323b11ee0f`. Review covered the nine-file working diff. All eight mutation routes check exactly one `X-Expected-Staff-Session` value against the authenticated request's live registry entry before opening a write transaction. The same session is checked at the start of each transaction attempt and before commit. Spring Security still requires CSRF and the Transport Admin role. The V22 writers still enforce current authority, college ownership and idempotency.
+
+The HTTP regressions exercised missing, malformed and mismatched bindings on all eight routes, and rejected an old binding under a fresh login, a same-name colleague and a different college. The original registration and receipt were preserved, and a same-session replay returned the original event. The tests also checked anonymous and student denial and mandatory CSRF.
+
+The full backend suite passed **222 tests, with zero failures, errors or skips**, including all **26 trip API integration tests**. The genuine PostgreSQL `40P01` service test rolled back transaction 4332, retried in transaction 4334 and committed one event.
+
+The focused trip UI and auth suite passed **40 tests**. It verified that explicit retry keeps the original binding, serialized body and idempotency key, that CSRF rejection of an uncertain retry retains the command pending session revalidation, and that session mismatch discards it. Auth regressions checked protected-content clearing and pending-command invalidation on logout and account changes. The full frontend suite passed **228 tests across 33 files**. TypeScript, ESLint and the production build passed.
+
+Verification used a newly initialized loopback PostgreSQL 18.6 cluster with dedicated fictional fresh and upgrade databases. Flyway passed fresh V1–V22 and populated V21-to-V22 migration and validation, including preservation of the earlier history and fixture data. Both databases had 22 successful versions, zero runtime write or ownership privileges on the nine protected tables, exactly three functions owned by the restricted trip writer, and zero terminal resource claims. The runtime had no trip-writer membership and the writer had no schema CREATE or elevated role attributes. The fixture schema was absent after testing. The parameter-specific `deadlock_timeout` grant was revoked and verified absent before the temporary cluster was stopped.
+
+All 22 migration files matched Checkpoint D byte for byte. Dependency manifests, lockfiles, role definitions, database writers and unrelated application code were outside the repair diff. Review found no embedded credentials or database artifacts in the changes.
+
+The original cross-session Chrome case remains unverified after the fix. This stabilization ran automated defensive checks and recorded no new live-browser evidence. **Checkpoint E release acceptance remains pending.** CampusRide remains limited to fictional local development.

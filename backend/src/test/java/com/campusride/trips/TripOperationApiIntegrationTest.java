@@ -31,13 +31,17 @@ class TripOperationApiIntegrationTest {
  @BeforeAll static void install()throws Exception{TripFoundationIntegrationTest.installClock();}
  @AfterAll static void restore()throws Exception{TripFoundationIntegrationTest.restoreClock();}
  @BeforeEach void clock()throws Exception{TripFoundationIntegrationTest.setClock(LocalDate.now(ZoneOffset.UTC)+"T08:00:00Z");}
- record Session(TripTestFixture f,HttpClient client,String csrf) {}
+ record Session(TripTestFixture f,HttpClient client,String csrf,String binding) {}
  static final java.util.concurrent.atomic.AtomicInteger clientAddress=new java.util.concurrent.atomic.AtomicInteger(2);
  // Independent loopback clients retain the real per-address authentication throttle.
  HttpClient client()throws Exception{return HttpClient.newBuilder().localAddress(InetAddress.getByName("127.0.1."+clientAddress.getAndIncrement())).cookieHandler(new CookieManager(null,CookiePolicy.ACCEPT_ALL)).build();}
  HttpResponse<String> request(HttpClient c,String method,String path,Object body,String csrf,String key)throws Exception{
+  return request(c,method,path,body,csrf,key,null);
+ }
+ HttpResponse<String> request(HttpClient c,String method,String path,Object body,String csrf,String key,String binding)throws Exception{
   var b=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).timeout(Duration.ofSeconds(20));
   if(csrf!=null)b.header("X-CSRF-TOKEN",csrf);if(key!=null)b.header("Idempotency-Key",key);
+  if(binding!=null)b.header(TripOperationService.EXPECTED_SESSION_HEADER,binding);
   if(body!=null)b.header("Content-Type","application/json");
   return c.send(b.method(method,body==null?HttpRequest.BodyPublishers.noBody():HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body))).build(),HttpResponse.BodyHandlers.ofString());
  }
@@ -46,19 +50,64 @@ class TripOperationApiIntegrationTest {
  Session session(TripTestFixture f)throws Exception{
   String secret=UUID.randomUUID()+UUID.randomUUID().toString();
   fixture.update("UPDATE staff_accounts SET password_hash=? WHERE id=?",passwords.encode(secret),UUID.fromString(f.actor));
-  var c=client();int status=request(c,"POST","/api/v1/staff/auth/login",Map.of("email",f.actor+"@example.test","password",secret),csrf(c),null).statusCode();
-  assertThat(status).isEqualTo(200);return new Session(f,c,csrf(c));
+  return login(f,client(),f.actor,secret);
+ }
+ Session login(TripTestFixture f,HttpClient c,String actor,String secret)throws Exception{
+  var reply=request(c,"POST","/api/v1/staff/auth/login",Map.of("email",actor+"@example.test","password",secret),csrf(c),null);
+  assertThat(reply.statusCode()).isEqualTo(200);
+  return new Session(f,c,csrf(c),JSON.readTree(reply.body()).get("sessionBinding").asText());
  }
  StaffPrincipal principal(TripTestFixture f)throws Exception{return new StaffPrincipal(UUID.fromString(f.actor),Long.parseLong(f.sv()));}
  HttpResponse<String> get(Session s,String path)throws Exception{return request(s.client,"GET","/api/v1/staff/"+path,null,null,null);}
  HttpResponse<String> post(Session s,String path,Object body)throws Exception{return post(s,path,body,id());}
- HttpResponse<String> post(Session s,String path,Object body,String key)throws Exception{return request(s.client,"POST","/api/v1/staff/"+path,body,s.csrf,key);}
+ HttpResponse<String> post(Session s,String path,Object body,String key)throws Exception{return request(s.client,"POST","/api/v1/staff/"+path,body,s.csrf,key,path.equals("trips/preview")?null:s.binding);}
  JsonNode success(HttpResponse<String> r,int status){assertThat(r.statusCode()).as("safe API response %s",r.body()).isEqualTo(status);assertThat(r.headers().firstValue("Cache-Control").orElse("")).contains("no-store");return JSON.readTree(r.body());}
  void code(HttpResponse<String> r,int status,String code){assertThat(r.statusCode()).isEqualTo(status);assertThat(JSON.readTree(r.body()).get("code").asText()).isEqualTo(code);assertThat(r.headers().firstValue("Cache-Control").orElse("")).contains("no-store");}
  String create(Session s,int bus)throws Exception{return success(post(s,"trips",s.f.createBody(bus)),201).get("tripId").asText();}
  void crew(Session s,String t,String co)throws Exception{success(post(s,"trips/"+t+"/crew",s.f.crewBody(0,s.f.driver,co)),200);}
  void start(Session s,String t)throws Exception{success(post(s,"trips/"+t+"/start",s.f.startBody(1)),200);}
  String state(Session s,String t)throws Exception{return success(get(s,"trips/"+t),200).get("state").asText();}
+ @Test void everyMutationRequiresItsReviewedSession()throws Exception{
+  var s=session();String trip=create(s,0);
+  var paths=List.of("personnel","personnel/"+s.f.driver+"/update","trips","trips/"+trip+"/crew",
+   "trips/"+trip+"/start","trips/"+trip+"/cancellation","trips/"+trip+"/completion","trips/"+trip+"/abortion");
+  for(String path:paths){
+   for(String invalid:Arrays.asList(null,"invalid",id())){
+    var result=request(s.client,"POST","/api/v1/staff/"+path,Map.of(),s.csrf,id(),invalid);
+    code(result,409,"SESSION_CONTEXT_CHANGED");
+    assertThat(result.body()).isEqualTo("{\"code\":\"SESSION_CONTEXT_CHANGED\"}");
+   }
+  }
+  assertThat(state(s,trip)).isEqualTo("PLANNED");
+  assertThat(fixture.queryForObject("SELECT count(*) FROM transport_trip_requests WHERE college_id=?",Long.class,UUID.fromString(s.f.cid))).isEqualTo(1);
+  assertThat(fixture.queryForObject("SELECT count(*) FROM transport_personnel_requests WHERE college_id=?",Long.class,UUID.fromString(s.f.cid))).isEqualTo(2);
+ }
+ @Test void aReviewedBindingBelongsToExactlyOneAuthenticatedSession()throws Exception{
+  var original=session();var otherCollege=session();
+  String key=id();
+  var body=Map.of("code","SESSION-REVIEW","displayName","Fictional crew","duties",List.of("DRIVER"),"reason","Verified fictional review","confirmed",true);
+  var registered=success(post(original,"personnel",body,key),201);
+  assertThat(success(post(original,"personnel",body,key),200).get("eventId")).isEqualTo(registered.get("eventId"));
+  String secret=id()+id(),colleague=id();
+  fixture.update("UPDATE staff_accounts SET password_hash=? WHERE id=?",passwords.encode(secret),UUID.fromString(original.f.actor));
+  fixture.update("""
+   INSERT INTO staff_accounts(id,college_id,email,display_name,password_hash,status,email_verified_at)
+   SELECT ?,college_id,?,display_name,password_hash,'ACTIVE',now() FROM staff_accounts WHERE id=?
+   """,UUID.fromString(colleague),colleague+"@example.test",UUID.fromString(original.f.actor));
+  fixture.update("INSERT INTO staff_role_grants(id,college_id,staff_id,role_code) VALUES(?,?,?,'TRANSPORT_ADMIN')",
+   UUID.randomUUID(),UUID.fromString(original.f.cid),UUID.fromString(colleague));
+  var fresh=login(original.f,client(),original.f.actor,secret);
+  var sameName=login(original.f,client(),colleague,secret);
+  for(var current:List.of(fresh,sameName,otherCollege)){
+   code(request(current.client,"POST","/api/v1/staff/personnel",body,current.csrf,key,original.binding),409,"SESSION_CONTEXT_CHANGED");
+  }
+  assertThat(request(fresh.client,"POST","/api/v1/staff/personnel",body,null,key,fresh.binding).statusCode()).isEqualTo(403);
+  var anonymous=client();
+  assertThat(request(anonymous,"POST","/api/v1/staff/personnel",body,csrf(anonymous),key,original.binding).statusCode()).isEqualTo(401);
+  assertThat(fixture.queryForObject("SELECT count(*) FROM transport_personnel WHERE code='SESSION-REVIEW' AND college_id IN (?,?)",
+   Long.class,UUID.fromString(original.f.cid),UUID.fromString(otherCollege.f.cid))).isEqualTo(1);
+  assertThat(fixture.queryForObject("SELECT count(*) FROM transport_personnel_requests WHERE request_key=?",Long.class,UUID.fromString(key))).isEqualTo(1);
+ }
  @Test void personnelRegistrationCanonicalDutiesUpdateHistoryAndOpaquePagination()throws Exception{
   var s=session();String key=id();var body=new LinkedHashMap<String,Object>(Map.of("code","DEMO-CREW","displayName","Fictional crew","duties",List.of("DRIVER","CONDUCTOR"),"reason","Reviewed fictional person","confirmed",true));
   var receipt=success(post(s,"personnel",body,key),201);String p=receipt.get("personnelId").asText();assertThat(success(post(s,"personnel",body,key),200).get("replay").asBoolean()).isTrue();
@@ -105,6 +154,7 @@ class TripOperationApiIntegrationTest {
   fixture.update("INSERT INTO student_profiles(id,college_id,user_id,student_number,display_name,eligibility) VALUES(?,?,?,?,?,'APPROVED')",UUID.randomUUID(),UUID.fromString(s.f.cid),UUID.fromString(user),user,"Fictional student");
   assertThat(request(student,"POST","/api/v1/auth/login",Map.of("email",user+"@example.test","password",secret),csrf(student),null).statusCode()).isEqualTo(200);
   assertThat(request(student,"GET","/api/v1/staff/trips",null,null,null).statusCode()).isEqualTo(403);
+  assertThat(request(student,"POST","/api/v1/staff/trips",body,csrf(student),key,s.binding).statusCode()).isEqualTo(403);
  }
  @Test void csrfUnknownFieldsInputVersionsAndTenantMissingRecords()throws Exception{
   var s=session();var g=session();String t=create(s,0);
@@ -122,10 +172,9 @@ class TripOperationApiIntegrationTest {
  @Test void simultaneousDuplicateHttpRequestsUseIndependentConnections()throws Exception{
   var s=session();var second=client(); // Independent authenticated sessions for one fictional actor.
   String secret=id()+id();fixture.update("UPDATE staff_accounts SET password_hash=? WHERE id=?",passwords.encode(secret),UUID.fromString(s.f.actor));
-  s=new Session(s.f,s.client,s.csrf); // old session is intentionally invalid after password change; authenticate both afresh.
-  var first=client();
-  for(var c:List.of(first,second))assertThat(request(c,"POST","/api/v1/staff/auth/login",Map.of("email",s.f.actor+"@example.test","password",secret),csrf(c),null).statusCode()).isEqualTo(200);
-  var one=new Session(s.f,first,csrf(first));var two=new Session(s.f,second,csrf(second));String key=id();var body=s.f.createBody(0);
+  var one=login(s.f,client(),s.f.actor,secret);
+  var two=login(s.f,second,s.f.actor,secret);
+  String key=id();var body=s.f.createBody(0);
   try(var pool=Executors.newFixedThreadPool(2)){var a=pool.submit(()->post(one,"trips",body,key));var b=pool.submit(()->post(two,"trips",body,key));var x=a.get();var y=b.get();assertThat(List.of(x.statusCode(),y.statusCode())).containsExactlyInAnyOrder(200,201);assertThat(JSON.readTree(x.body()).get("eventId")).isEqualTo(JSON.readTree(y.body()).get("eventId"));}
  }
  @Test void sourceChangesAndSpecialProvenanceRemainDatabaseOwned()throws Exception{

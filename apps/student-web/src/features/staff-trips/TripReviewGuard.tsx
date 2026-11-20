@@ -7,7 +7,6 @@ import {useStaffCommands} from '../auth/staffCommands'
 import {Alert} from '../../shared/ui/Alert'
 import {Button} from '../../shared/ui/Button'
 import {tripApi,TripError,tripMessage} from './tripApi'
-import type {Receipt} from './tripApi'
 
 /** Mounted inside protected routes; the vault itself survives guard unmounts. */
 export function TripReviewGuard({children}:{children:ReactNode}){
@@ -23,14 +22,24 @@ export function TripReviewGuard({children}:{children:ReactNode}){
   const ticket=vault.ticket(command.binding);if(ticket===null)return
   const abort=new AbortController();pending.current=abort;inFlight.current=true;setBusy(true);setError('')
   try{
-   const receipt=await tripApi.post<Receipt>(command.path,command.body,command.key,abort.signal)
+   const receipt=await tripApi.command(command,abort.signal)
    if(abort.signal.aborted||!vault.finish(command,ticket))return
    setOpen(false)
    const target=receipt.personnelId?`/staff/personnel/${receipt.personnelId}`:receipt.tripId?`/staff/trips/${receipt.tripId}`:null
    if(target)void navigate(target,{replace:true})
   }catch(e){
    if(abort.signal.aborted||!vault.accepts(command.binding,ticket))return
+   if(e instanceof TripError&&e.code==='SESSION_CONTEXT_CHANGED'){
+    vault.clear()
+    setOpen(false)
+    setError(tripMessage(e))
+    void refresh()
+    return
+   }
    if(e instanceof TripError&&(e.status===401||(e.status===403&&e.code!=='CSRF_INVALID'))){vault.clear();void refresh();return}
+   // CSRF rejected this retry before replay; the original outcome is still unknown.
+   // Revalidate continuity, retaining the frozen command only for the same session.
+   if(e instanceof TripError&&e.code==='CSRF_INVALID'){setError(tripMessage(e));void refresh();return}
    // Known rejection resolves uncertainty; a new decision requires a fresh review.
    if(e instanceof TripError&&e.status<500&&e.code!=='RETRYABLE_CONFLICT')vault.finish(command,ticket)
    setError(tripMessage(e))

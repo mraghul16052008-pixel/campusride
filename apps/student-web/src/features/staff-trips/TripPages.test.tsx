@@ -47,3 +47,29 @@ it('passes bounded trip filters and the server opaque cursor without deriving to
 it('updates personnel using the reviewed version without resubmitting stable code or ownership',async()=>{
  const mock=fixture();show('/staff/personnel/person-1');const u=userEvent.setup();await screen.findByDisplayValue('Driver');expect(screen.queryByLabelText('Personnel code')).not.toBeInTheDocument();await u.clear(screen.getByLabelText('Display name'));await u.type(screen.getByLabelText('Display name'),'Corrected driver');await u.selectOptions(screen.getByLabelText('Status'),'INACTIVE');const {dialog}=await review('Review update');await u.click(within(dialog).getByRole('button',{name:'Confirm review update'}));await waitFor(()=>expect(mock.mock.calls.some(([url,o])=>String(url).endsWith('/person-1/update')&&o?.method==='POST')).toBe(true));const call=mock.mock.calls.find(([url,o])=>String(url).endsWith('/person-1/update')&&o?.method==='POST')!;expect(JSON.parse(String(call[1]?.body))).toEqual({expectedVersion:7,displayName:'Corrected driver',duties:['DRIVER'],status:'INACTIVE',reason:'Fictional review reason',confirmed:true});expect(await screen.findByText('REGISTER · Version 0')).toBeInTheDocument()
 })
+it('retains an original uncertain command when its retry is rejected by CSRF before replay',async()=>{
+ let writes=0;const mock=fixture((_,o)=>{if(o?.method!=='POST')return;writes++;return writes===1?Promise.reject(new TypeError('committed response lost')):writes===2?response({code:'CSRF_INVALID'},403):undefined});show('/staff/personnel/new');const u=userEvent.setup();await u.type(screen.getByLabelText('Personnel code'),'CSRF-RETRY');await u.type(screen.getByLabelText('Display name'),'Fictional recovery');await u.click(screen.getByLabelText('DRIVER'));const {dialog}=await review('Review registration');await u.click(within(dialog).getByRole('button',{name:'Confirm review registration'}));await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());const command=staffCommands.current(auth.staff!.sessionBinding)!;await u.click(screen.getByRole('button',{name:'Resume pending review'}));await u.click(screen.getByRole('button',{name:'Retry same request'}));await screen.findByText(/security token was rejected/);expect(staffCommands.current(auth.staff!.sessionBinding)).toBe(command);await u.click(screen.getByRole('button',{name:'Retry same request'}));await screen.findByRole('heading',{name:'Personnel details'});const calls=mock.mock.calls.filter(([,o])=>o?.method==='POST');expect(calls).toHaveLength(3);for(const call of calls){expect(call[1]?.body).toBe(command.body);expect(new Headers(call[1]?.headers).get('X-Expected-Staff-Session')).toBe(command.binding);expect(new Headers(call[1]?.headers).get('Idempotency-Key')).toBe(command.key)}
+})
+
+it('discards a frozen retry when the server rejects the reviewed session',async()=>{
+ let writes=0
+ const mock=fixture((_,options)=>{
+  if(options?.method!=='POST')return
+  return ++writes===1?Promise.reject(new TypeError('response unavailable')):response({code:'SESSION_CONTEXT_CHANGED'},409)
+ })
+ show('/staff/personnel/new')
+ const user=userEvent.setup()
+ await user.type(screen.getByLabelText('Personnel code'),'SESSION-REVIEW')
+ await user.type(screen.getByLabelText('Display name'),'Fictional reviewed crew')
+ await user.click(screen.getByLabelText('DRIVER'))
+ const {dialog}=await review('Review registration')
+ await user.click(within(dialog).getByRole('button',{name:'Confirm review registration'}))
+ await user.click(await screen.findByRole('button',{name:'Resume pending review'}))
+ await user.click(screen.getByRole('button',{name:'Retry same request'}))
+ await screen.findByText(/Your staff session changed/)
+ expect(staffCommands.current(auth.staff!.sessionBinding)).toBeNull()
+ expect(screen.queryByRole('button',{name:'Resume pending review'})).not.toBeInTheDocument()
+ const commands=mock.mock.calls.filter(([,options])=>options?.method==='POST')
+ expect(commands).toHaveLength(2)
+ for(const [,options] of commands)expect(new Headers(options?.headers).get('X-Expected-Staff-Session')).toBe(auth.staff!.sessionBinding)
+})

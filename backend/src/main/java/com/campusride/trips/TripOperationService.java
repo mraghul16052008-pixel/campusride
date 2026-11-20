@@ -2,7 +2,6 @@ package com.campusride.trips;
 
 import com.campusride.staff.StaffIdentityStore;
 import com.campusride.identity.LocalSessionRegistry;
-import java.time.Instant;
 import org.springframework.web.context.request.*;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -37,16 +36,30 @@ public class TripOperationService {
   transactions.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);transactions.setTimeout(8);
  }
  private StaffIdentityStore.Account actor(StaffPrincipal principal){return staff.byId(principal.staffId()).filter(a->a.sessionVersion()==principal.sessionVersion()).orElseThrow(()->new Problem(401,"UNAUTHENTICATED"));}
+ static final String EXPECTED_SESSION_HEADER = "X-Expected-Staff-Session";
  private <T>T attempt(StaffPrincipal principal,Function<Void,T> work){
-  // Preserve the existing local HttpOnly session boundary through lock waits and commit.
-  Runnable sessionCheck=()->{};
-  if(RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes request){
-   var session=request.getRequest().getSession(false);
-   UUID binding=session==null?null:sessions.bindingFor(principal.staffId(),session);
-   if(binding==null)throw new Problem(401,"UNAUTHENTICATED");
-   sessionCheck=()->{if(!sessions.valid(principal.staffId(),binding,Instant.now()))throw new Problem(401,"UNAUTHENTICATED");};
+  var attributes=RequestContextHolder.getRequestAttributes();
+  var request=attributes instanceof ServletRequestAttributes servlet?servlet.getRequest():null;
+  return attempt(checkSession(principal,request,false),work);
+ }
+ private Runnable checkSession(StaffPrincipal principal,jakarta.servlet.http.HttpServletRequest request,boolean mutation){
+  if(request==null)return ()->{};
+  var session=request.getSession(false);
+  UUID binding=session==null?null:sessions.bindingFor(principal.staffId(),session);
+  if(binding==null)throw new Problem(401,"UNAUTHENTICATED");
+  if(mutation){
+   var values=Collections.list(request.getHeaders(EXPECTED_SESSION_HEADER));
+   // Canonical equality to the registered UUID v4 also rejects malformed values.
+   if(values.size()!=1||!binding.toString().equals(values.getFirst()))
+    throw new Problem(409,"SESSION_CONTEXT_CHANGED");
   }
-  final Runnable currentSession=sessionCheck;
+  // Keep the same authenticated request session through lock waits and retries.
+  return ()->{
+   if(!binding.equals(sessions.bindingFor(principal.staffId(),session)))
+    throw new Problem(401,"UNAUTHENTICATED");
+  };
+ }
+ private <T>T attempt(Runnable currentSession,Function<Void,T> work){
   for(int n=0;n<3;n++)try{return transactions.execute(tx->{
    currentSession.run();
    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){@Override public void beforeCommit(boolean readOnly){currentSession.run();}});
@@ -74,11 +87,19 @@ public class TripOperationService {
   default->new Problem(503,"OPERATIONS_UNAVAILABLE");
  };}
  @SuppressWarnings("unchecked") private Map<String,Object> object(String value){return json.readValue(value,Map.class);}
- public Map<String,Object> change(StaffPrincipal principal,boolean personnel,UUID target,String action,UUID key,Map<String,Object> body){
+ Map<String,Object> changeHttp(StaffPrincipal principal,boolean personnel,UUID target,String action,UUID key,
+  Map<String,Object> body,jakarta.servlet.http.HttpServletRequest request){
+  return change(principal,personnel,target,action,key,body,checkSession(principal,Objects.requireNonNull(request),true));
+ }
+ Map<String,Object> change(StaffPrincipal principal,boolean personnel,UUID target,String action,UUID key,Map<String,Object> body){
+  return change(principal,personnel,target,action,key,body,()->{});
+ }
+ private Map<String,Object> change(StaffPrincipal principal,boolean personnel,UUID target,String action,UUID key,
+  Map<String,Object> body,Runnable currentSession){
   if(key==null)throw TripOperationInput.invalid();TripOperationInput.validate(personnel,action,body);
   // Freeze nested arrays, explicit JSON nulls and original ordering once for every complete attempt.
   final String payload=json.writeValueAsString(body);
-  return attempt(principal,ignored->{var a=actor(principal);
+  return attempt(currentSession,ignored->{var a=actor(principal);
    String function=personnel?"manage_transport_personnel":"manage_transport_trip";
    var receipt=object(jdbc.queryForObject("SELECT public."+function+"(?,?,?,?,?,?,?::jsonb)::text",String.class,a.collegeId(),a.id(),principal.sessionVersion(),target,action,key,payload));
    if(!personnel&&Set.of("CREATE","START").contains(action)){
