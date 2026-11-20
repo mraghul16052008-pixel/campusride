@@ -270,3 +270,32 @@ Verification used a newly initialized loopback PostgreSQL 18.6 cluster with dedi
 All 22 migration files matched Checkpoint D byte for byte. Dependency manifests, lockfiles, role definitions, database writers and unrelated application code were outside the repair diff. Review found no embedded credentials or database artifacts in the changes.
 
 The original cross-session Chrome case remains unverified after the fix. This stabilization ran automated defensive checks and recorded no new live-browser evidence. **Checkpoint E release acceptance remains pending.** CampusRide remains limited to fictional local development.
+
+### Release-owner acceptance gate amendment (2026-11-20)
+
+**Phase 2.23 is ACCEPTED FOR FICTIONAL LOCAL DEVELOPMENT ONLY** at security-fix baseline `d11a3f288ca28445822a81598a33e573660914ce`. The release owner approved this limited decision based on the recorded defensive and ordinary UI evidence. The historical NO-GO and its findings remain part of the record. The original direct browser requirement carries forward as a mandatory pilot gate. Authentication, the expected-session precondition, CSRF, authorization, tenant isolation, and restricted database writer controls remain required.
+
+**Accepted evidence**
+
+| Evidence type | Recorded result |
+|---|---|
+| Automated backend and frontend | 222 backend tests and 228 frontend tests passed. TypeScript, ESLint, and the production build passed. Defensive HTTP tests covered the expected-session precondition on all eight mutation endpoints. Personnel registration tests rejected an old binding under replacement authenticated sessions, including another college, and preserved the original record and receipt. Existing tests covered same-session idempotency, CSRF, role checks, and college isolation. Frontend tests covered pending-command handling on session mismatch and CSRF rejection. |
+| PostgreSQL integration and privileges | Fresh and upgrade Flyway validation through V22 passed on PostgreSQL 18.6. The runtime held zero direct mutation grants on the nine protected tables. The restricted writer owned exactly three functions, and temporary fixture grants were removed. A genuine deadlock rolled back and retried in a fresh transaction, committing one event. |
+| Codex in-app browser | Ordinary Staff and Student Portal checks covered navigation, role separation, sign-out, and protected-content clearing. Populated Personnel and Trip Operations checks covered detail views, crew assignment, and recorded history. |
+| Human-observed native Chrome | Manual 200% visual observations covered Trip Operations, Trip Details, and Personnel Details. Ordinary College Two UI observations showed Staff C in the correct college with empty Personnel and Trip lists. |
+
+This documentation amendment records prior evidence. Test suites and browser checks were not rerun for this amendment.
+
+**Outstanding browser evidence**
+
+- **UNVERIFIED — Exact original post-fix cross-session Chrome regression.** Direct browser evidence of safe pending-command handling and corroborating tenant-scoped database records and receipts remains outstanding.
+- **UNVERIFIED — Live browser chunk-error recovery.** The automated test covers the Reload action after a failed module load. Successful recovery in a live browser remains outstanding.
+
+**Residual risk and operating limits.** A browser defect in pending-command recovery during a session change could still produce unsafe behavior. A wrong-college write or disclosure would have high impact. This limited decision applies exclusively to isolated fictional local development with loopback-only services and fictional accounts and data. External or public exposure, real-college operations, and production deployment are outside the approved scope.
+
+**Mandatory deployment gates**
+
+- **Before a real-college pilot:** Obtain independently reviewed post-fix browser evidence for the original cross-session scenario. Verify safe browser pending-command behavior and corroborate zero wrong-college database writes and zero wrong-college receipts. Obtain live browser chunk-error recovery evidence, pass deployment-specific authentication, session, tenant, and database-security checks, and secure explicit pilot approval.
+- **Before production:** Complete a separate security and operational readiness assessment on the intended release candidate. Review monitoring, incident response, and rollback, then obtain explicit production approval.
+
+**Immediate suspension.** Any known wrong-tenant write or disclosure, failed authentication, CSRF, authorization, or writer control, invalidated acceptance evidence, use of real data, or exposure outside loopback immediately suspends this limited acceptance pending review.
