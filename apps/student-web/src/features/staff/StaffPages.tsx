@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { PublicLayout } from '../../layouts/PublicLayout'
 import { Button } from '../../shared/ui/Button'
 import { Card } from '../../shared/ui/Card'
 import { Input } from '../../shared/ui/Input'
@@ -9,7 +10,7 @@ import { ApiError, staffApi } from '../auth/authApi'
 import { useAuth } from '../auth/authContext'
 
 function Frame({title,children}:{title:string;children:ReactNode}) {return <><p className="text-xs font-semibold uppercase tracking-widest text-blue-800">CampusRide · College staff</p><h1 className="mt-3 text-3xl font-semibold tracking-tight">{title}</h1><Card className="mt-8 p-6 sm:p-8">{children}</Card></>}
-export function StaffPublicLayout(){return <div className="staff-portal min-h-screen bg-surface text-ink"><a className="skip-link" href="#staff-content">Skip to main content</a><header className="border-b border-line bg-white px-6 py-5 font-semibold">CampusRide</header><main id="staff-content" tabIndex={-1} className="mx-auto max-w-xl px-6 py-20"><Outlet/></main></div>}
+export function StaffPublicLayout(){return <PublicLayout mainId="staff-content" />}
 function errorText(e:unknown) {return e instanceof ApiError&&e.status===429?'Too many attempts. Please wait and try again.':e instanceof ApiError&&(e.status===400||e.status===401)?'Unable to continue with those details.':'Unable to connect. Please try again.'}
 export function StaffLogin(){
  const auth=useAuth(),navigate=useNavigate(),location=useLocation();const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false)

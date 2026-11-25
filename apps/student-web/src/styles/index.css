@@ -1,26 +1,214 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
-@theme {
- --color-ink: #111827;
- --color-muted: #64748B;
- --color-surface: #F8FAFC;
- --color-line: #E5E7EB;
- --color-accent: #2563EB;
- --color-success: #16A34A;
- --color-warning: #D97706;
- --color-error: #DC2626;
- --radius-card: 16px;
- --radius-button: 12px;
+
+@theme inline {
+  --color-canvas: var(--app-background);
+  --color-shell: var(--app-shell);
+  --color-panel: var(--app-panel);
+  --color-surface: var(--app-surface);
+  --color-elevated: var(--app-elevated);
+  --color-ink: var(--app-text);
+  --color-secondary: var(--app-secondary);
+  --color-muted: var(--app-muted);
+  --color-line: var(--app-divider);
+  --color-control: var(--app-control);
+  --color-brand: var(--app-brand);
+  --color-brand-foreground: var(--app-brand-foreground);
+  --color-action: var(--app-action);
+  --color-action-text: var(--app-action-text);
+  --color-action-hover: var(--app-action-hover);
+  --color-action-pressed: var(--app-action-pressed);
+  --color-selected: var(--app-selected);
+  --color-focus: var(--app-focus);
+  --color-accent: var(--app-focus);
+  --color-disabled: var(--app-disabled);
+  --color-disabled-text: var(--app-disabled-text);
+  --color-info: var(--app-info-text);
+  --color-info-surface: var(--app-info-surface);
+  --color-info-line: var(--app-info-line);
+  --color-success: var(--app-success-text);
+  --color-success-surface: var(--app-success-surface);
+  --color-success-line: var(--app-success-line);
+  --color-warning: var(--app-warning-text);
+  --color-warning-surface: var(--app-warning-surface);
+  --color-warning-line: var(--app-warning-line);
+  --color-error: var(--app-error-text);
+  --color-error-surface: var(--app-error-surface);
+  --color-error-line: var(--app-error-line);
+  --color-dialog: var(--app-dialog);
+  --color-backdrop: var(--app-backdrop);
+  --color-skeleton: var(--app-skeleton);
+  --radius-card: 16px;
+  --radius-button: 12px;
 }
-:root { font-family: Inter, system-ui, sans-serif; color: #111827; background: #fff; font-synthesis: none; text-rendering: optimizeLegibility; }
+
+:root {
+  --app-background: #f8fafc;
+  --app-panel: #ffffff;
+  --app-shell: var(--app-panel);
+  --app-surface: #f1f5f9;
+  --app-elevated: #ffffff;
+  --app-text: #111827;
+  --app-secondary: #475569;
+  --app-muted: #526174;
+  --app-divider: #cbd5e1;
+  --app-control: #64748b;
+  --app-brand: #1d4ed8;
+  --app-brand-foreground: #ffffff;
+  --app-action: var(--app-brand);
+  --app-action-text: var(--app-brand-foreground);
+  --app-action-hover: #1e40af;
+  --app-action-pressed: #1e3a8a;
+  --app-selected: #eaf2ff;
+  --app-focus: #2563eb;
+  --app-disabled: #e2e8f0;
+  --app-disabled-text: #475569;
+  --app-info-text: #1e40af;
+  --app-info-surface: #eff6ff;
+  --app-info-line: #bfdbfe;
+  --app-success-text: #166534;
+  --app-success-surface: #f0fdf4;
+  --app-success-line: #bbf7d0;
+  --app-warning-text: #92400e;
+  --app-warning-surface: #fffbeb;
+  --app-warning-line: #fde68a;
+  --app-error-text: #991b1b;
+  --app-error-surface: #fef2f2;
+  --app-error-line: #fecaca;
+  --app-dialog: var(--app-elevated);
+  --app-backdrop: #02061777;
+  --app-skeleton: #e2e8f0;
+
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--app-text);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+:root[data-theme="dark"] {
+  --app-background: #09090b;
+  --app-shell: #121214;
+  --app-panel: #18181b;
+  --app-surface: #1c1c1f;
+  --app-elevated: #222225;
+  --app-text: #fafafa;
+  --app-secondary: #a1a1aa;
+  --app-muted: #90909a;
+  --app-divider: #303036;
+  --app-control: #71717a;
+  --app-brand: #60a5fa;
+  --app-brand-foreground: #09090b;
+  --app-action: #f4f4f5;
+  --app-action-text: #18181b;
+  --app-action-hover: #e4e4e7;
+  --app-action-pressed: #d4d4d8;
+  --app-selected: #172331;
+  --app-focus: #93c5fd;
+  --app-disabled: #303036;
+  --app-disabled-text: #a1a1aa;
+  --app-info-text: #bfdbfe;
+  --app-info-surface: #172331;
+  --app-info-line: #3d5e86;
+  --app-success-text: #bbf7d0;
+  --app-success-surface: #162920;
+  --app-success-line: #3b6f55;
+  --app-warning-text: #fde68a;
+  --app-warning-surface: #30261a;
+  --app-warning-line: #816438;
+  --app-error-text: #fecaca;
+  --app-error-surface: #372226;
+  --app-error-line: #8e4e58;
+  --app-backdrop: #000000b3;
+  --app-skeleton: #303036;
+}
+
+@layer components {
+  .action {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-button border border-transparent px-4 text-sm font-semibold transition-colors motion-reduce:transition-none;
+  }
+
+  .action-primary {
+    @apply bg-action text-action-text hover:bg-action-hover active:bg-action-pressed;
+  }
+
+  .action-secondary {
+    @apply border-control bg-panel text-ink hover:bg-surface active:bg-selected;
+  }
+
+  .action-text {
+    @apply text-ink hover:bg-surface active:bg-selected;
+  }
+
+  .action:disabled {
+    @apply cursor-not-allowed border-transparent bg-disabled text-disabled-text;
+  }
+
+  .text-field {
+    @apply min-h-11 w-full min-w-0 rounded-button border border-control bg-panel px-4 text-sm text-ink placeholder:text-muted disabled:bg-disabled disabled:text-disabled-text;
+  }
+}
+
 body { margin: 0; }
-:focus-visible { outline: 3px solid #2563EB; outline-offset: 3px; }
-.skip-link { position: fixed; z-index: 100; top: 0.75rem; left: 0.75rem; transform: translateY(-200%); border-radius: 0.75rem; background: #111827; color: white; padding: 0.75rem 1rem; font-weight: 600; }
+
+:focus-visible { outline: 3px solid var(--app-focus); outline-offset: 3px; }
+
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 0.75rem;
+  left: 0.75rem;
+  transform: translateY(-200%);
+  border-radius: 0.75rem;
+  background: var(--app-brand);
+  color: var(--app-brand-foreground);
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+}
 .skip-link:focus { transform: translateY(0); }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
 
-[data-reduce-motion] *, [data-reduce-motion] *::before, [data-reduce-motion] *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+.appearance-option { appearance: none; border-radius: 50%; border: 1px solid var(--app-control); }
+.appearance-option:checked { border: 5px solid var(--app-brand); }
 
-/* Staff form boundaries remain distinguishable against white and light surfaces. */
-.staff-portal input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
-.staff-portal select, .staff-portal textarea { border-color: #64748b; }
+@media (forced-colors: active) {
+  .appearance-option { appearance: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+[data-reduce-motion] *, [data-reduce-motion] *::before, [data-reduce-motion] *::after {
+  scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important;
+}
+
+/* Allow the existing feature routes and their portalled dialogs to use the dark palette.
+   New components use semantic utilities directly. Review these aliases during C–F. */
+:where([data-theme="dark"]) .bg-white { background-color: var(--app-panel); }
+:where([data-theme="dark"]) [role="dialog"].bg-white { background-color: var(--app-dialog); }
+:where([data-theme="dark"]) .bg-slate-50 { background-color: var(--app-surface); }
+:where([data-theme="dark"]) .bg-slate-100 { background-color: var(--app-elevated); }
+:where([data-theme="dark"]) .bg-ink { background-color: var(--app-action); }
+:where([data-theme="dark"]) .bg-ink.text-white { color: var(--app-action-text); }
+:where([data-theme="dark"]) :is(.bg-slate-950\/40, .bg-black\/25, .bg-ink\/30) { background-color: var(--app-backdrop); }
+:where([data-theme="dark"]) :is(.border-slate-200, .border-slate-300, .border-blue-100) { border-color: var(--app-divider); }
+:where([data-theme="dark"]) .divide-slate-100 > :not(:last-child) { border-color: var(--app-divider); }
+:where([data-theme="dark"]) :is(.text-slate-600, .text-slate-700) { color: var(--app-secondary); }
+:where([data-theme="dark"]) .text-slate-500 { color: var(--app-muted); }
+:where([data-theme="dark"]) .bg-blue-50 { background-color: var(--app-selected); }
+:where([data-theme="dark"]) :is(.text-blue-800, .text-blue-950) { color: var(--app-brand); }
+:where([data-theme="dark"]) .bg-green-50 { background-color: var(--app-success-surface); }
+:where([data-theme="dark"]) :is(.text-green-700, .text-green-800, .text-green-950) { color: var(--app-success-text); }
+:where([data-theme="dark"]) .bg-amber-50 { background-color: var(--app-warning-surface); }
+:where([data-theme="dark"]) :is(.text-amber-800, .text-amber-900, .text-amber-950) { color: var(--app-warning-text); }
+:where([data-theme="dark"]) .bg-red-50 { background-color: var(--app-error-surface); }
+:where([data-theme="dark"]) :is(.text-red-700, .text-red-800, .text-red-950) { color: var(--app-error-text); }
+:where([data-theme="dark"]) .accent-blue-700 { accent-color: var(--app-brand); }
+
+@media (hover: hover) {
+  :where([data-theme="dark"]) :is(.hover\:bg-slate-50:hover, .hover\:bg-slate-100:hover) { background-color: var(--app-elevated); }
+}
+
+/* Existing feature forms include some native controls outside the shared Input. This also
+   reaches Radix dialogs rendered outside a portal's layout. Dividers keep their own token. */
+:where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea):is(.border-line, .border-slate-200, .border-slate-300) {
+  border-color: var(--app-control);
+}
