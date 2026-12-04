@@ -37,3 +37,7 @@ work/
 .vscode/
 
 !tools/database/*.sql
+
+# Local beta build output and Vercel link metadata
+dist-beta/
+.vercel/

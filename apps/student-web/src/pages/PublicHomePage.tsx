@@ -1,60 +1,50 @@
-import { ArrowRight, ClipboardList, GraduationCap } from 'lucide-react'
+import { ArrowRight, Building2, ClipboardList, GraduationCap, HeartHandshake } from 'lucide-react'
 import { LinkAction } from '../shared/ui/LinkAction'
 import { CampusTransportIllustration } from './CampusTransportIllustration'
 
-const portals = [
-  {
-    title: 'Student Portal',
-    icon: GraduationCap,
-    description: 'Bus assignments, routes, planned schedules, Digital Bus Pass and student services.',
-    action: 'Student Login',
-    to: '/login',
-    variant: 'primary',
-  },
-  {
-    title: 'Staff Portal',
-    icon: ClipboardList,
-    description: 'Manage fleet, routes, assignments, schedules, personnel and staff-recorded trips.',
-    action: 'Staff Login',
-    to: '/staff/login',
-    variant: 'secondary',
-  },
-] as const
+const concepts = [
+  { title: 'Student', icon: GraduationCap, description: 'A clear view of your assigned bus, planned pickup and campus notices.' },
+  { title: 'Parent', icon: HeartHandshake, description: 'A concept for understanding a student’s college transport arrangements.' },
+  { title: 'Staff', icon: ClipboardList, description: 'A focused workspace for routes, schedules and day-to-day transport records.' },
+  { title: 'College admin', icon: Building2, description: 'A concept for oversight of transport within one college.' },
+]
 
 export function PublicHomePage() {
   return (
-    <section aria-labelledby="home-title" className="mx-auto my-auto grid w-full max-w-7xl items-center gap-8 px-4 py-8 sm:gap-10 sm:px-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.03fr)] lg:px-12 xl:gap-16 xl:py-16">
-      <div className="lg:pb-8">
-        <h1 id="home-title" className="max-w-xl text-[clamp(2rem,5.3vw,4rem)] font-bold leading-[1.04] tracking-[-0.055em]">
-          College transport,<br /> in one place
-        </h1>
-        <p className="mt-4 max-w-md text-base leading-6 text-secondary sm:text-lg sm:leading-7">
-          Find your college-assigned bus or manage your campus transport operations.
-        </p>
-
-        <div className="mt-6 divide-y divide-line border-y border-line sm:mt-8">
-          {portals.map(({ title, icon: Icon, description, action, to, variant }) => (
-            <section
-              key={to}
-              aria-labelledby={`portal-${variant}`}
-              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 py-3.5 sm:gap-x-3.5 sm:py-4"
-            >
-              <span className="grid size-9 self-center place-items-center rounded-button bg-selected text-brand sm:size-11" aria-hidden="true">
-                <Icon className="size-5 sm:size-[22px]" strokeWidth={1.8} />
-              </span>
-              <h2 id={`portal-${variant}`} className="text-base font-semibold leading-tight tracking-tight sm:text-xl">{title}</h2>
-              <LinkAction to={to} variant={variant} className="gap-1.5 px-2.5 sm:gap-2 sm:px-4">
-                {action}<ArrowRight className="size-3.5 shrink-0 sm:size-4" aria-hidden="true" />
-              </LinkAction>
-              <p className="col-span-2 col-start-2 max-w-sm text-sm leading-5 text-secondary">{description}</p>
-            </section>
-          ))}
+    <>
+      <section aria-labelledby="home-title" className="public-hero public-width">
+        <div className="public-hero-copy">
+          <p className="public-kicker">College transport</p>
+          <h1 id="home-title">Your campus ride,<br className="public-title-break" /> in view.</h1>
+          <p className="public-lede">Find your college bus assignment, check planned pickup schedules, and catch up on campus notices.</p>
+          <div className="public-entry">
+            <LinkAction to="/login">Student sign in <ArrowRight size={16} aria-hidden="true" /></LinkAction>
+            <LinkAction to="/staff/login" variant="secondary">Staff sign in <ArrowRight size={16} aria-hidden="true" /></LinkAction>
+          </div>
         </div>
-      </div>
 
-      <div className="mx-auto w-full max-w-xl overflow-hidden rounded-[20px] border border-line bg-surface lg:grid lg:aspect-square lg:max-w-none lg:place-items-center">
-        <CampusTransportIllustration />
-      </div>
-    </section>
+        <figure className="public-route-stage">
+          <CampusTransportIllustration />
+          <figcaption><span className="public-route-key" aria-hidden="true"><i /><i /><i /></span> Campus route illustration</figcaption>
+        </figure>
+      </section>
+
+      <section id="portal-concepts" aria-labelledby="concept-title" className="public-concepts">
+        <div className="public-width">
+          <p className="public-kicker">Design concepts</p>
+          <h2 id="concept-title">A clearer ride for every role.</h2>
+          <p className="public-concept-intro">Four views we’re exploring for the campus transport experience.</p>
+          <ul className="public-concept-grid">
+            {concepts.map(({ title, icon: Icon, description }) => (
+              <li key={title}>
+                <span className="public-concept-icon"><Icon size={21} strokeWidth={1.7} aria-hidden="true" /></span>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </>
   )
 }

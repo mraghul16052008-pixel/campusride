@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build:beta",
+  "outputDirectory": "dist-beta",
+  "git": { "deploymentEnabled": false },
+  "routes": [
+    { "src": "/.*", "methods": ["POST", "PUT", "PATCH", "DELETE"], "status": 405 },
+    { "src": "/api(?:/.*)?", "status": 404 },
+    { "handle": "filesystem" },
+    { "src": "/.*", "dest": "/index.html" }
+  ]
+}

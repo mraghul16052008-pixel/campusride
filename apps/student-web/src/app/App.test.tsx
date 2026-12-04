@@ -18,11 +18,14 @@ it('shows both portals at the root without the old showcase or a health request'
   const fetch = vi.spyOn(window, 'fetch')
   try {
     renderRoute('/')
-    expect(screen.getByRole('heading', { level: 1, name: 'College transport, in one place' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Student Portal' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Staff Portal' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Student Login' })).toHaveAttribute('href', '/login')
-    expect(screen.getByRole('link', { name: 'Staff Login' })).toHaveAttribute('href', '/staff/login')
+    expect(screen.getByRole('heading', { level: 1, name: 'Your campus ride, in view.' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Student' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Staff' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Parent' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'College admin' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /parent|super admin/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Student sign in' })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: 'Staff sign in' })).toHaveAttribute('href', '/staff/login')
     expect(screen.queryByText('Component showcase')).not.toBeInTheDocument()
     expect(screen.queryByText(/foundation preview/i)).not.toBeInTheDocument()
     expect(fetch).not.toHaveBeenCalled()
@@ -32,14 +35,14 @@ it('shows both portals at the root without the old showcase or a health request'
 })
 
 it.each([
-  ['Student Login', '/login', 'Welcome back'],
-  ['Staff Login', '/staff/login', 'Staff sign in'],
+  ['Student sign in', '/login', 'Student sign in'],
+  ['Staff sign in', '/staff/login', 'Staff sign in'],
 ])('opens the existing sign-in page from %s', async (link, path, heading) => {
   const router = renderRoute('/')
   await userEvent.setup().click(screen.getByRole('link', { name: link }))
   expect(router.state.location.pathname).toBe(path)
   expect(screen.getByRole('heading', { level: 1, name: heading })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /Appearance/ })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveAttribute('href', path === '/login' ? '/forgot-password' : '/staff/forgot-password')
 })
 
 it('shows the fallback and takes the visitor home', async () => {
@@ -47,5 +50,5 @@ it('shows the fallback and takes the visitor home', async () => {
   expect(screen.getByRole('heading', { level: 1, name: 'Page not found' })).toBeInTheDocument()
   await userEvent.setup().click(screen.getByRole('link', { name: 'Back to CampusRide home' }))
   expect(router.state.location.pathname).toBe('/')
-  expect(screen.getByRole('link', { name: 'Student Login' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Student sign in' })).toBeInTheDocument()
 })

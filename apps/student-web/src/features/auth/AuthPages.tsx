@@ -1,3 +1,4 @@
+import { SignInFrame } from '../../layouts/SignInFrame'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -12,7 +13,18 @@ function message(e: unknown) { if (e instanceof ApiError && e.status === 429) re
 export function LoginPage() {
  const [email,setEmail]=useState(''); const [password,setPassword]=useState(''); const [error,setError]=useState(''); const [busy,setBusy]=useState(false); const auth=useAuth(); const navigate=useNavigate(); const location=useLocation()
  async function submit(e:FormEvent) { e.preventDefault();setBusy(true);setError('');try { await auth.login(email,password); const from=(location.state as {from?:unknown}|null)?.from; const dest=typeof from==='string' && from.startsWith('/') && !from.startsWith('//') ? from : '/dashboard'; await navigate(dest,{replace:true}) } catch(err) { setError(message(err)) } finally {setBusy(false)} }
- return <Frame title="Welcome back" description="Sign in with your college-approved CampusRide account."><form onSubmit={submit} className="grid gap-5">{(location.state as {expired?:boolean}|null)?.expired && <Alert title="Session ended">Please sign in again to continue.</Alert>}{error && <Alert variant="error" title="Sign in unsuccessful">{error}</Alert>}<Input label="Email address" type="email" autoComplete="username" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/><Input label="Password" type="password" autoComplete="current-password" required maxLength={1024} value={password} onChange={e=>setPassword(e.target.value)}/><Button type="submit" disabled={busy}>{busy?'Signing in…':'Sign in'}</Button><Link className="text-sm font-semibold text-blue-800 underline underline-offset-4" to="/forgot-password">Forgot password?</Link></form></Frame>
+ return (
+  <SignInFrame portal="student">
+   <form onSubmit={submit} className="public-sign-in-form">
+    {(location.state as {expired?:boolean}|null)?.expired && <Alert title="Session ended">Please sign in again to continue.</Alert>}
+    {error && <div role="alert"><Alert variant="error" title="Sign in unsuccessful">{error}</Alert></div>}
+    <Input label="Email address" type="email" autoComplete="username" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/>
+    <Input label="Password" type="password" autoComplete="current-password" required maxLength={1024} value={password} onChange={e=>setPassword(e.target.value)}/>
+    <Button type="submit" disabled={busy}>{busy?'Signing in…':'Sign in'}</Button>
+    <Link className="public-recovery" to="/forgot-password">Forgot password?</Link>
+   </form>
+  </SignInFrame>
+ )
 }
 export function ForgotPasswordPage() {
  const [email,setEmail]=useState('');const [done,setDone]=useState(false);const [error,setError]=useState('');const [busy,setBusy]=useState(false)

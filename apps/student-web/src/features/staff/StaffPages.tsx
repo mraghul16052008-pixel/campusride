@@ -1,3 +1,4 @@
+import { SignInFrame } from '../../layouts/SignInFrame'
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -15,7 +16,18 @@ function errorText(e:unknown) {return e instanceof ApiError&&e.status===429?'Too
 export function StaffLogin(){
  const auth=useAuth(),navigate=useNavigate(),location=useLocation();const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false)
  async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError('');try{if(!auth.staffLogin)throw new Error();await auth.staffLogin(email,password);await navigate('/staff',{replace:true})}catch(err){setError(errorText(err))}finally{setBusy(false)}}
- return <Frame title="Staff sign in"><form onSubmit={submit} className="grid gap-5">{(location.state as {expired?:boolean}|null)?.expired&&<Alert title="Session ended">Please sign in again.</Alert>}{error&&<div role="alert"><Alert variant="error" title="Sign in unsuccessful">{error}</Alert></div>}<Input label="Email address" type="email" autoComplete="username" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/><Input label="Password" type="password" autoComplete="current-password" required maxLength={1024} value={password} onChange={e=>setPassword(e.target.value)}/><Button type="submit" disabled={busy}>{busy?'Signing in…':'Sign in'}</Button><Link className="text-sm font-semibold text-blue-800 underline" to="/staff/forgot-password">Forgot password?</Link></form></Frame>
+ return (
+  <SignInFrame portal="staff">
+   <form onSubmit={submit} className="public-sign-in-form">
+    {(location.state as {expired?:boolean}|null)?.expired&&<Alert title="Session ended">Please sign in again.</Alert>}
+    {error&&<div role="alert"><Alert variant="error" title="Sign in unsuccessful">{error}</Alert></div>}
+    <Input label="Email address" type="email" autoComplete="username" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/>
+    <Input label="Password" type="password" autoComplete="current-password" required maxLength={1024} value={password} onChange={e=>setPassword(e.target.value)}/>
+    <Button type="submit" disabled={busy}>{busy?'Signing in…':'Sign in'}</Button>
+    <Link className="public-recovery" to="/staff/forgot-password">Forgot password?</Link>
+   </form>
+  </SignInFrame>
+ )
 }
 export function StaffForgot(){
  const [email,setEmail]=useState(''),[done,setDone]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('')

@@ -10,12 +10,15 @@ export type ResourceState<T> =
 type KeyedState<T> = { key: string | null; value: ResourceState<T> }
 
 /** Never expose data from a previous identity, even before effect cleanup runs. */
-export function useStudentResource<T>(load: (signal: AbortSignal) => Promise<T>) {
+export function useStudentResource<T>(load: (signal: AbortSignal) => Promise<T>, { clearOnRetry = false } = {}) {
  const { student, refresh } = useAuth()
  const key = student ? JSON.stringify([student.collegeId, student.email]) : null
  const [attempt, setAttempt] = useState(0)
  const [state, setState] = useState<KeyedState<T>>({ key: null, value: { kind: 'loading' } })
- const retry = useCallback(() => setAttempt(value => value + 1), [])
+ const retry = useCallback(() => {
+  if (clearOnRetry) setState({ key, value: { kind: 'loading' } })
+  setAttempt(value => value + 1)
+ }, [clearOnRetry, key])
  useEffect(() => {
   if (!key) return
   const controller = new AbortController()
@@ -32,5 +35,5 @@ export function useStudentResource<T>(load: (signal: AbortSignal) => Promise<T>)
   })
   return () => { active = false; controller.abort() }
  }, [attempt, key, load, refresh])
- return { state: key && state.key === key ? state.value : { kind: 'loading' } as ResourceState<T>, retry }
+ return { state: key && state.key === key ? state.value : { kind: 'loading' } as ResourceState<T>, retry, attemptedRetry: !!key && state.key === key && attempt > 0 }
 }

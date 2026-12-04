@@ -12,7 +12,7 @@ it('redirects an unauthenticated student to login', async () => {
  vi.stubGlobal('fetch',vi.fn().mockResolvedValue(response(false,401,{})))
  const router=createMemoryRouter([{element:<ProtectedRoute/>,children:[{path:'/dashboard',element:<h1>Protected</h1>}]},{path:'/login',element:<LoginPage/>}],{initialEntries:['/dashboard']})
  render(<AuthProvider><RouterProvider router={router}/></AuthProvider>)
- expect(await screen.findByRole('heading',{name:'Welcome back'})).toBeInTheDocument()
+ expect(await screen.findByRole('heading',{name:'Student sign in'})).toBeInTheDocument()
 })
 it('sends CSRF-protected login and enters the student area', async () => {
  let authenticated=false

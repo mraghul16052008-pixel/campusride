@@ -41,7 +41,7 @@
   --radius-button: 12px;
 }
 
-:root {
+:root, .public-white {
   --app-background: #f8fafc;
   --app-panel: #ffffff;
   --app-shell: var(--app-panel);
