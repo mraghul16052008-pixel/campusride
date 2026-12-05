@@ -1,13 +1,24 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "vite",
-  "buildCommand": "npm run build:beta",
+  "framework": null,
+  "installCommand": "true",
+  "buildCommand": "mkdir -p dist-beta && cp index.html dist-beta/index.html",
   "outputDirectory": "dist-beta",
-  "git": { "deploymentEnabled": false },
-  "routes": [
-    { "src": "/.*", "methods": ["POST", "PUT", "PATCH", "DELETE"], "status": 405 },
-    { "src": "/api(?:/.*)?", "status": 404 },
-    { "handle": "filesystem" },
-    { "src": "/.*", "dest": "/index.html" }
+  "git": {
+    "deploymentEnabled": false
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; frame-ancestors 'none'; form-action 'none'"
+        }
+      ]
+    }
   ]
 }
