@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "if [ \"${VERCEL_ENV:-}\" != preview ] || [ \"${VERCEL_TARGET_ENV:-}\" != preview ]; then echo 'CampusRide integration requires Vercel Preview'; exit 1; fi; npm run build",
+  "outputDirectory": "dist",
+  "git": { "deploymentEnabled": false },
+  "functions": { "api/campusride-staging.mjs": { "maxDuration": 60 } },
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
+  ],
+  "rewrites": [
+    { "source": "/api/v1/:path*", "destination": "/api/campusride-staging?__cr_route=:path*" },
+    { "source": "/((?!api/|assets/).*)", "destination": "/index.html" }
+  ]
+}
