@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { startLandingMotion } from './landingMotion'
 import heroPoster from './shuttle-start.svg'
+import nextRidePreview from './student-next-ride-preview.svg'
 import { SignInChooser } from './SignInChooser'
 import './landing.css'
 import './liquidGlass.css'
@@ -303,6 +304,17 @@ function JourneyChapter() {
 </li>
 </ol>
 </div>
+<figure className="landing-product">
+<figcaption>
+<p className="kicker">Inside CampusRide</p>
+<h3>See your next ride at a glance.</h3>
+<p>The Student dashboard puts your planned pickup time, assigned stop, and bus in one place.</p>
+<span className="landing-example">Student dashboard · Example data</span>
+</figcaption>
+<div className="landing-product-shot">
+<img src={nextRidePreview} width={684} height={378} loading="lazy" decoding="async" alt="Example Student dashboard showing the next ride: West Loop, Bus 04, planned pickup at Library gate at 08:20." />
+</div>
+</figure>
 </section>
   )
 }
@@ -343,16 +355,24 @@ function ArrivalChapter({ openSignIn }: { openSignIn: OpenSignIn }) {
   return (
 <section className="wrap end arrival" id="access" aria-labelledby="arrival-title">
 <div className="arrival-text relative z-10">
-<p className="kicker">04 / Ready to ride</p>
-<h2 id="arrival-title">See your next ride.</h2>
-<p>Use your college account to check your route and planned pickup.</p>
-<div id="portals" className="actions flex flex-wrap items-center">
-<button className="subbtn signin-entry" type="button" aria-haspopup="dialog" onClick={(event) => openSignIn(event.currentTarget)}>Sign in <span aria-hidden="true">↗</span></button>
-<Link className="subbtn" to="/login">Student sign in <span aria-hidden="true">↗</span>
-</Link>
-<Link className="subbtn staff-entry" to="/staff/login">Admin sign in <span aria-hidden="true">↗</span>
-</Link>
+<p className="kicker">04 / Account access</p>
+<h2 id="arrival-title">Get access to CampusRide.</h2>
+<p>Your college transport office issues CampusRide invites.</p>
+<div id="portals" className="landing-access-options">
+<div className="landing-access-option">
+<div><h3>Already have an account?</h3><p>Choose your CampusRide role.</p></div>
+<button className="subbtn signin-entry" type="button" aria-haspopup="dialog" onClick={(event) => openSignIn(event.currentTarget)}>Sign in</button>
 </div>
+<div className="landing-access-option">
+<div><h3>Have a college invite?</h3><p>Use it to set up your account.</p></div>
+<Link className="subbtn" to="/create-account">Create account</Link>
+</div>
+</div>
+<div className="landing-access-links">
+<Link to="/login">Student sign in</Link>
+<Link to="/staff/login">Admin sign in</Link>
+</div>
+<p className="landing-access-help">No invite? Ask your college transport office. <Link to="/support">Get account help</Link></p>
 </div>
 <div className="arrival-art" aria-hidden="true">
 <div className="arrival-pass">
@@ -374,6 +394,35 @@ function ArrivalChapter({ openSignIn }: { openSignIn: OpenSignIn }) {
 </div>
 </div>
 </section>
+  )
+}
+
+const mobilePlatforms = [
+  { name: 'Android', store: 'Google Play' },
+  { name: 'iPhone', store: 'App Store' },
+]
+
+function MobileChapter() {
+  return (
+    <section id="mobile" className="wrap landing-mobile" aria-labelledby="mobile-title">
+      <div className="landing-mobile-copy">
+        <p className="kicker">Mobile app</p>
+        <h2 id="mobile-title">CampusRide on your phone.</h2>
+        <p>Native app downloads aren’t available yet. For now, open CampusRide in your phone’s browser.</p>
+        <a className="subbtn" href="#access">Use CampusRide in your browser</a>
+      </div>
+      <ul className="landing-platforms" aria-label="Mobile app availability">
+        {mobilePlatforms.map(({ name, store }) => (
+          <li key={name}>
+            <span className="landing-platform-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10 5.5h4m-3.2 13h2.4"/></svg>
+            </span>
+            <div><h3>{name}</h3><p>{store}</p></div>
+            <span className="landing-platform-status">Not released</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -407,6 +456,7 @@ export function PublicHomePage() {
 <div className="navright ml-auto flex items-center">
 <a href="#roles">Roles</a>
 <a href="#journey">How it works</a>
+<a href="#mobile">Mobile app</a>
 <button className="btn" type="button" aria-haspopup="dialog" onClick={(event) => openSignIn(event.currentTarget)}>Sign in</button>
 </div>
 </nav>
@@ -450,10 +500,11 @@ export function PublicHomePage() {
 <span className="handoff-label">Next · Sign in</span>
 </div>
 <ArrivalChapter openSignIn={openSignIn} />
+<MobileChapter />
 <footer className="wrap foot flex flex-wrap items-center">
 <a href="#top">CampusRide</a>
 <span>Campus transport</span>
-<a href="#help">Transport support</a>
+<nav aria-label="Footer" className="landing-footer-links"><Link to="/support">Transport support</Link><Link to="/privacy">Privacy</Link><a href="#mobile">Mobile app</a></nav>
 </footer>
 </main>
       <SignInChooser dialogRef={dialog} onClose={restoreFocus} onNavigate={() => { opener.current = null; dialog.current?.close() }} />

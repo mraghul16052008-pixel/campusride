@@ -199,3 +199,56 @@ html:has(.signin-sheet[open]){overflow:hidden}
 }
 .cr-landing.reduce .scene-main{min-height:0}
 .cr-landing .signin-help .signin-create{color:#0056b4;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+/* New content uses the same white surfaces and blue action hierarchy as the landing. */
+.cr-landing .landing-product{
+ display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr);align-items:center;gap:clamp(22px,4vw,65px);
+ margin:clamp(42px,7vw,86px) 0 0;padding:clamp(24px,4vw,60px);min-width:0;
+ background:linear-gradient(150deg,#f8fafe,#f0f5fc);border:1px solid #dde7f3;border-radius:32px
+}
+.cr-landing .landing-product h3,.cr-landing .landing-mobile h2{font-size:clamp(1.85rem,4vw,3.7rem);line-height:1.04;letter-spacing:-.048em;font-weight:690}
+.cr-landing .landing-product p:not(.kicker),.cr-landing .landing-mobile-copy>p:not(.kicker){color:#485970;margin:.8rem 0 1rem;max-width:39ch}
+.cr-landing .landing-example{display:inline-block;border-radius:99px;border:1px solid #dce6f2;background:#fff;padding:6px 10px;color:#445a74;font-size:.71rem;font-weight:680}
+.cr-landing .landing-product-shot{
+ min-width:0;padding:clamp(6px,1vw,12px);border:1px solid #d8e5f3;border-radius:22px;background:#fff;box-shadow:0 14px 36px #29456a16
+}
+.cr-landing .landing-product-shot img{width:100%;height:auto;display:block;border-radius:14px}
+.cr-landing #access h2{max-width:14ch}
+.cr-landing #access .landing-access-options{margin-top:20px;display:grid;gap:8px}
+.cr-landing .landing-access-option{
+ display:flex;align-items:center;justify-content:space-between;gap:8px 12px;
+ padding:11px;background:#ffffffd9;border:1px solid #dee8f3;border-radius:16px
+}
+.cr-landing .landing-access-option>div{min-width:0;flex:1}
+.cr-landing .landing-access-option h3{font-size:.94rem;line-height:1.2}
+.cr-landing #access .landing-access-option p{margin:3px 0 0;font-size:.8rem;line-height:1.35}
+.cr-landing .landing-access-option .subbtn{min-height:42px;padding:.48rem .8rem}
+.cr-landing .landing-access-links{display:flex;flex-wrap:wrap;gap:6px 15px;margin:10px 0 0}
+.cr-landing .landing-access-links a,.cr-landing .landing-access-help a{color:#064e99;text-decoration:underline;text-underline-offset:3px;font-weight:650}
+.cr-landing .landing-access-links a{font-size:.82rem;display:inline-flex;min-height:32px;align-items:center}
+.cr-landing #access .landing-access-help{font-size:.84rem;max-width:unset;margin:3px 0 0}
+.cr-landing .landing-mobile{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);align-items:center;gap:clamp(24px,5vw,76px);
+ padding:clamp(38px,6vw,78px) 0
+}
+.cr-landing .landing-mobile .subbtn{border-color:#bfd5ef;color:#064e99;min-height:44px;white-space:normal;text-align:left}
+.cr-landing .landing-mobile .subbtn:hover{background:#eef6ff}
+.cr-landing .landing-platforms{
+ list-style:none;margin:0;padding:0;min-width:0;background:#f8fafc;border:1px solid #dfe7f1;border-radius:24px
+}
+.cr-landing .landing-platforms li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:clamp(11px,2.4vw,23px)}
+.cr-landing .landing-platforms li+li{border-top:1px solid #e1e8f2}
+.cr-landing .landing-platforms h3{font-size:.99rem;line-height:1.2}
+.cr-landing .landing-platforms p{font-size:.8rem;color:#526178}
+.cr-landing .landing-platform-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#eaf2fd;color:#175aab}
+.cr-landing .landing-platform-icon svg{width:23px;height:23px}
+.cr-landing .landing-platform-status{font-size:.72rem;font-weight:680;color:#4c5e73;text-align:center;background:white;border:1px solid #dbe5f1;border-radius:99px;padding:4px 8px}
+.cr-landing .foot .landing-footer-links{height:auto;display:flex;flex-wrap:wrap;gap:2px 16px}
+.cr-landing .foot .landing-footer-links a{min-height:40px;display:flex;align-items:center}
+@media(max-width:690px){
+ .cr-landing .landing-product,.cr-landing .landing-mobile{grid-template-columns:minmax(0,1fr)}
+ .cr-landing .landing-product{border-radius:24px;padding:18px}
+ .cr-landing .landing-platforms li{gap:9px}
+ .cr-landing .landing-platform-icon{width:36px;height:36px}
+ .cr-landing .landing-platform-icon svg{width:20px;height:20px}
+}
