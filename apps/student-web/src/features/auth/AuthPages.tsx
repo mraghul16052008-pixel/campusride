@@ -6,7 +6,7 @@ import { Button } from '../../shared/ui/Button'
 import { Card } from '../../shared/ui/Card'
 import { Input } from '../../shared/ui/Input'
 import { Alert } from '../../shared/ui/Alert'
-import { ApiError, authApi } from './authApi'
+import { ApiError, authApi, staffApi } from './authApi'
 import { useAuth } from './authContext'
 function Frame({title, description, children}: {title:string; description:string; children:React.ReactNode}) { return <><p className="text-xs font-semibold uppercase tracking-[.15em] text-blue-800">CampusRide · Account access</p><h1 className="mt-3 text-3xl font-semibold tracking-tight">{title}</h1><p className="mt-3 text-sm leading-6 text-muted">{description}</p><Card className="mt-8 p-6 sm:p-8">{children}</Card></> }
 function message(e: unknown) { if (e instanceof ApiError && e.status === 429) return 'Too many attempts. Please wait a minute and try again.'; if (e instanceof ApiError && e.status === 401) return 'Unable to sign in with those details.'; if (e instanceof ApiError && e.status === 400) return 'This link is invalid or expired, or the password is not valid.'; return 'Something went wrong. Please check your connection and try again.' }
@@ -21,10 +21,67 @@ export function LoginPage() {
     <Input label="Email address" type="email" autoComplete="username" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/>
     <Input label="Password" type="password" autoComplete="current-password" required maxLength={1024} value={password} onChange={e=>setPassword(e.target.value)}/>
     <Button type="submit" disabled={busy}>{busy?'Signing in…':'Sign in'}</Button>
-    <Link className="public-recovery" to="/forgot-password">Forgot password?</Link>
+    <div className="flex flex-wrap justify-between gap-x-4"><Link className="public-recovery" to="/forgot-password">Forgot password?</Link><Link className="public-recovery" to="/create-account">Create account</Link></div>
    </form>
   </SignInFrame>
  )
+}
+function readInvite(value: string, activationPath: string) {
+ const input = value.trim()
+ const code = /^[A-Za-z0-9_-]{43}$/
+ if (code.test(input)) return input
+ try {
+  const url = new URL(input)
+  const keys = url.searchParams.getAll('token')
+  return url.protocol === 'https:' && !url.username && !url.password &&
+   url.pathname === activationPath && keys.length === 1 && code.test(keys[0]) ? keys[0] : null
+ } catch { return null }
+}
+
+export function CreateAccountPage() {
+ const [portal, setPortal] = useState<'student' | 'admin'>('student')
+ const [invite, setInvite] = useState('')
+ const [password, setPassword] = useState('')
+ const [confirm, setConfirm] = useState('')
+ const [error, setError] = useState('')
+ const [busy, setBusy] = useState(false)
+ const [done, setDone] = useState(false)
+ const login = portal === 'student' ? '/login' : '/staff/login'
+ async function submit(event: FormEvent) {
+  event.preventDefault()
+  if (busy || done) return
+  const token = readInvite(invite, portal === 'student' ? '/activate' : '/staff/activate')
+  if (!token) { setError('Enter a valid college invite code or activation link for this account.'); return }
+  if (password !== confirm) { setError('Passwords do not match.'); return }
+  setError('')
+  setBusy(true)
+  try {
+   await (portal === 'student' ? authApi.activate(token, password) : staffApi.activate(token, password))
+   setInvite(''); setPassword(''); setConfirm(''); setDone(true)
+  } catch (err) { setError(message(err)) }
+  finally { setBusy(false) }
+ }
+ return <Frame title="Create account" description="Use an invite from your college transport office to set up your CampusRide account.">
+  {done ? <>
+   <Alert variant="success" title="Account ready">You can now sign in with your college account.</Alert>
+   <Link to={login} className="public-recovery mt-3">Go to sign in</Link>
+  </> : <form onSubmit={submit} className="grid gap-5">
+   {error && <div role="alert"><Alert variant="error" title="Unable to create account">{error}</Alert></div>}
+   <label className="grid gap-1.5 text-sm font-semibold">
+    Account type
+    <select value={portal} disabled={busy} className="rounded-lg border border-line bg-panel p-2.5" onChange={event => {
+     setPortal(event.target.value === 'admin' ? 'admin' : 'student')
+     setInvite(''); setPassword(''); setConfirm(''); setError('')
+    }}><option value="student">Student</option><option value="admin">Admin</option></select>
+   </label>
+   <Input label="College invite" autoComplete="off" spellCheck={false} autoCapitalize="none" type="password" required maxLength={2048} value={invite} onChange={event => setInvite(event.target.value)} hint="Paste your invite code or activation link."/>
+   <Input label="New password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required value={password} onChange={event => setPassword(event.target.value)} hint="Use at least 12 characters."/>
+   <Input label="Confirm password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required value={confirm} onChange={event => setConfirm(event.target.value)}/>
+   <Button type="submit" disabled={busy}>{busy ? 'Setting up…' : 'Create account'}</Button>
+   <p className="text-sm leading-6 text-muted">Parent and Driver accounts aren’t available yet. If you don’t have an invite, ask your college transport office.</p>
+   <Link to={login} className="public-recovery">Back to sign in</Link>
+  </form>}
+ </Frame>
 }
 export function ForgotPasswordPage() {
  const [email,setEmail]=useState('');const [done,setDone]=useState(false);const [error,setError]=useState('');const [busy,setBusy]=useState(false)

@@ -67,7 +67,8 @@ it('lists the four roles and links only the available sign-in routes', async () 
   await user.click(trigger)
   expect(screen.getByRole('dialog', { name: 'Sign in' })).toBe(dialog)
   expect(dialog.querySelectorAll('.signin-option')).toHaveLength(4)
-  expect(dialog.querySelectorAll('a')).toHaveLength(2)
+  expect(dialog.querySelectorAll('a.signin-option')).toHaveLength(2)
+  expect(dialog.querySelector('.signin-create')).toHaveAttribute('href', '/create-account')
   expect(screen.getByText('Parent', { selector: 'dialog strong' })).toBeInTheDocument()
   expect(screen.getByText('Driver', { selector: 'dialog strong' })).toBeInTheDocument()
   expect(screen.getAllByText('Sign-in not available in this preview')).toHaveLength(2)
@@ -75,4 +76,37 @@ it('lists the four roles and links only the available sign-in routes', async () 
   expect(staff).toHaveAccessibleName('Admin')
   await user.click(staff!)
   expect(router.state.location.pathname).toBe('/staff/login')
+})
+
+it.each([
+  ['Student', '/activate', '/api/v1/auth/activate', '/login'],
+  ['Admin', '/staff/activate', '/api/v1/staff/auth/activate', '/staff/login'],
+])('creates a %s account only with the existing activation endpoint', async (role, activation, endpoint, login) => {
+  const request = vi.spyOn(window, 'fetch').mockImplementation(async (url) => {
+    if (url === '/api/v1/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'fictional-csrf' })
+    if (url === endpoint) return Response.json({ message: 'Password set' })
+    return new Response(null, { status: 404 })
+  })
+  try {
+    const user = userEvent.setup()
+    renderRoute('/')
+    await user.click(screen.getByRole('link', { name: 'Create account' }))
+    expect(screen.getByRole('heading', { name: 'Create account' })).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Account type'), role)
+    await user.type(screen.getByLabelText('College invite'), 'invalid')
+    await user.type(screen.getByLabelText('New password'), 'fictional passphrase')
+    await user.type(screen.getByLabelText('Confirm password'), 'fictional passphrase')
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a valid college invite')
+    expect(request).not.toHaveBeenCalled()
+    const token = 'x'.repeat(43)
+    await user.clear(screen.getByLabelText('College invite'))
+    await user.type(screen.getByLabelText('College invite'), 'https://campusride.test' + activation + '?token=' + token)
+    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(await screen.findByText('Account ready')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute('href', login)
+    expect(request).toHaveBeenCalledWith(endpoint, expect.objectContaining({
+      method: 'POST', body: JSON.stringify({ token, password: 'fictional passphrase' }),
+    }))
+  } finally { request.mockRestore() }
 })

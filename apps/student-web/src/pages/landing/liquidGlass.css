@@ -76,7 +76,7 @@
  transform:translateX(calc(var(--role-position,0)*(100% + var(--segment-gap))));
  background:linear-gradient(150deg,#fff,#f4f8ff);
  box-shadow:inset 0 1px #fff,0 2px 7px #19274425;
- transition:transform 330ms cubic-bezier(.22,1,.36,1)
+ transition:none
 }
 .cr-landing .role-scroll .role-index li{
  display:grid;place-items:center;text-align:center;min-width:0;white-space:nowrap;
@@ -84,9 +84,6 @@
  font-weight:590;transition:color 180ms ease
 }
 .cr-landing .role-scroll .role-index li[aria-current=step]{color:#064e99;font-weight:690}
-.cr-landing .roles[data-current-role="1"]{--role-position:1}
-.cr-landing .roles[data-current-role="2"]{--role-position:2}
-.cr-landing .roles[data-current-role="3"]{--role-position:3}
 
 /* The blue path carries into a Maps-inspired progress strip. Keep the map label and data real. */
 .cr-landing .atlas-board .atlas-header{padding-bottom:2px}
@@ -184,3 +181,21 @@ html:has(.signin-sheet[open]){overflow:hidden}
 
 .cr-landing .signin-option.signin-unavailable{grid-template-columns:42px minmax(0,1fr);background:#edf2f9;border-color:#dce4ee}
 .cr-landing .signin-option.signin-unavailable .signin-icon{background:#e1e8f1;color:#4a607c}
+
+
+/* Keep the sticky offsets in sync with the actual glass navigation height. */
+.cr-landing .scene-main{top:var(--landing-nav-height,69px);min-height:calc(100svh - var(--landing-nav-height,69px))}
+.cr-landing .scene-unpinned{height:auto}
+.cr-landing .scene-unpinned .scene-main,.cr-landing.reduce .scene-main{position:relative;top:auto}
+.cr-landing.anim:not(.reduce) .scene:not(.scene-unpinned){height:151svh}
+.cr-landing section{scroll-margin-top:calc(var(--landing-nav-height,69px) + 13px)}
+@media(max-width:600px){
+ .cr-landing .scene-main{min-height:0}
+ .cr-landing.anim:not(.reduce) .scene:not(.scene-unpinned){height:137svh}
+ .cr-landing .scene-unpinned .scene-main{padding-bottom:24px}
+}
+@media(prefers-reduced-motion:reduce){
+ .cr-landing .scene-main{position:relative;top:auto;min-height:0}
+}
+.cr-landing.reduce .scene-main{min-height:0}
+.cr-landing .signin-help .signin-create{color:#0056b4;font-weight:700;text-decoration:underline;text-underline-offset:3px}
