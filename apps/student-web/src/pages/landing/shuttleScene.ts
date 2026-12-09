@@ -24,12 +24,16 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
   const base = new THREE.Mesh(new RoundedBoxGeometry(10.35, .25, 4.8, 1, .12), matte(0xf0f5ff))
   base.position.set(0,-.15,0)
   stage.add(base)
+  // The same S-bend drives the road, stop positions and the coach heading.
   const lane = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-4.22, .015, -.27),
-    new THREE.Vector3(-2.08, .015, .26),
-    new THREE.Vector3(0, .015, .76),
-    new THREE.Vector3(2.08, .015, 1.27),
-    new THREE.Vector3(4.22, .015, 1.48),
+    new THREE.Vector3(-3.29, .015, .02),
+    new THREE.Vector3(-2.17, .015, .90),
+    new THREE.Vector3(-.85, .015, 1.48),
+    new THREE.Vector3(.60, .015, 1.36),
+    new THREE.Vector3(1.92, .015, .63),
+    new THREE.Vector3(3.01, .015, .48),
+    new THREE.Vector3(4.22, .015, 1.17),
   ])
   const segments = 96, sides = 6
   const track = new THREE.Mesh(new THREE.TubeGeometry(lane, segments, .026, sides, false), new THREE.MeshBasicMaterial({ color: 0xc4d7f8 }))
