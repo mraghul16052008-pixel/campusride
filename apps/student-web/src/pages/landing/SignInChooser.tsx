@@ -1,5 +1,5 @@
 import { useId, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
-import { ArrowUpRight, GraduationCap, IdCard, X } from 'lucide-react'
+import { ArrowUpRight, BusFront, GraduationCap, ShieldCheck, UsersRound, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 type Props = {
@@ -38,16 +38,24 @@ export function SignInChooser({ dialogRef, onClose, onNavigate }: Props) {
         <button type="button" className="signin-close" aria-label="Close sign-in chooser" onClick={() => dialogRef.current?.close()}><X size={20} aria-hidden="true" /></button>
         <p className="signin-brand">CAMPUSRIDE</p>
         <h2 id={id}>Sign in</h2>
-        <p id={id + '-hint'}>Choose the account your college gave you.</p>
+        <p id={id + '-hint'}>Choose your CampusRide role.</p>
         <div className="signin-options">
           <Link to="/login" className="signin-option" aria-labelledby={id + '-student'} aria-describedby={id + '-student-info'} onClick={choose}>
             <span className="signin-icon"><GraduationCap size={23} aria-hidden="true" /></span>
             <span><strong id={id + '-student'}>Student</strong><small id={id + '-student-info'}>Your route and pickup time</small></span>
             <ArrowUpRight size={18} aria-hidden="true" />
           </Link>
-          <Link to="/staff/login" className="signin-option" aria-labelledby={id + '-staff'} aria-describedby={id + '-staff-info'} onClick={choose}>
-            <span className="signin-icon"><IdCard size={22} aria-hidden="true" /></span>
-            <span><strong id={id + '-staff'}>Staff &amp; transport admins</strong><small id={id + '-staff-info'}>Your college transport workspace</small></span>
+          <div className="signin-option signin-unavailable">
+            <span className="signin-icon"><UsersRound size={22} aria-hidden="true" /></span>
+            <span><strong>Parent</strong><small>Sign-in not available in this preview</small></span>
+          </div>
+          <div className="signin-option signin-unavailable">
+            <span className="signin-icon"><BusFront size={22} aria-hidden="true" /></span>
+            <span><strong>Driver</strong><small>Sign-in not available in this preview</small></span>
+          </div>
+          <Link to="/staff/login" className="signin-option" aria-labelledby={id + '-admin'} aria-describedby={id + '-admin-info'} onClick={choose}>
+            <span className="signin-icon"><ShieldCheck size={22} aria-hidden="true" /></span>
+            <span><strong id={id + '-admin'}>Admin</strong><small id={id + '-admin-info'}>Your college transport workspace</small></span>
             <ArrowUpRight size={18} aria-hidden="true" />
           </Link>
         </div>
