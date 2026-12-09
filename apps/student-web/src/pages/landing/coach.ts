@@ -1,21 +1,61 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
+
+// A tiny, model-only HDR studio map. It adds broad softbox reflections to the vehicle
+// without changing the campus lighting, adding an asset request, or drawing another scene.
+function coachStudio() {
+  const width=128,height=64
+  const pixels=new Uint16Array(width*height*4)
+  const half=THREE.DataUtils.toHalfFloat
+  const door= new THREE.Vector3(-.22,.51,.83).normalize()
+  const fill= new THREE.Vector3(.48,.63,-.61).normalize()
+  const roof= new THREE.Vector3(-.11,.96,-.23).normalize()
+  for(let iy=0;iy<height;iy++){
+    const lat=((iy+.5)/height-.5)*Math.PI
+    const y=Math.sin(lat),r=Math.cos(lat)
+    for(let ix=0;ix<width;ix++){
+      const angle=((ix+.5)/width-.5)*2*Math.PI
+      const x=r*Math.cos(angle),z=r*Math.sin(angle)
+      const soft=(n:THREE.Vector3,spread:number)=>Math.exp((x*n.x+y*n.y+z*n.z-1)*spread)
+      const diffuse=.08+.16*Math.max(0,y)
+      const key=2.4*soft(door,22)+1.35*soft(fill,19)+1.9*soft(roof,13)
+      const i=(iy*width+ix)*4
+      pixels[i]=half(diffuse*.88+key)
+      pixels[i+1]=half(diffuse*.95+key*1.025)
+      pixels[i+2]=half(diffuse*1.13+key*1.061)
+      pixels[i+3]=half(1)
+    }
+  }
+  const texture=new THREE.DataTexture(pixels,width,height,THREE.RGBAFormat,THREE.HalfFloatType)
+  texture.mapping=THREE.EquirectangularReflectionMapping
+  texture.colorSpace=THREE.LinearSRGBColorSpace
+  texture.needsUpdate=true
+  return texture
+}
 
 export function buildCoach() {
   const coach = new THREE.Group()
   coach.name = 'CampusShuttleCoach'
 
-  const paint = new THREE.MeshPhysicalMaterial({ color: 0xf7faff, metalness: .03, roughness: .27, clearcoat: .65, clearcoatRoughness: .24 })
-  const skirt = new THREE.MeshStandardMaterial({ color: 0xb9c7d8, metalness: .37, roughness: .36 })
-  const trim = new THREE.MeshStandardMaterial({ color: 0x203045, roughness: .47 })
-  const rubber = new THREE.MeshStandardMaterial({ color: 0x161c25, roughness: .76 })
-  const alloy = new THREE.MeshStandardMaterial({ color: 0xced9e8, metalness: .52, roughness: .35 })
-  const blue = new THREE.MeshStandardMaterial({ color: 0x135cc1, roughness: .28, metalness: .13 })
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0x233c58, roughness: .24, metalness: .25, clearcoat: .9, clearcoatRoughness: .18 })
-  const reflection = new THREE.MeshBasicMaterial({ color: 0xabc4df, transparent: true, opacity: .19, depthWrite: false })
+  const studio=coachStudio()
+  const paint = new THREE.MeshPhysicalMaterial({
+    color:0xe9eff6, metalness:.38, roughness:.26, clearcoat:.88, clearcoatRoughness:.20,
+    envMap:studio, envMapIntensity:.8,
+  })
+  const brushed = new THREE.MeshStandardMaterial({ color:0x697e97, metalness:.65, roughness:.35, envMap:studio })
+  const sill = new THREE.MeshPhysicalMaterial({ color:0x294160, metalness:.39, roughness:.28, envMap:studio, envMapIntensity:.75 })
+  const trim = new THREE.MeshStandardMaterial({ color:0x152334, roughness:.56 })
+  const rubber = new THREE.MeshStandardMaterial({ color:0x1b2027, roughness:.79 })
+  const alloy = new THREE.MeshStandardMaterial({ color:0xb4c5da, metalness:.81, roughness:.26, envMap:studio, envMapIntensity:1.2 })
+  const blue = new THREE.MeshStandardMaterial({ color:0x0963cf, roughness:.29, metalness:.24, envMap:studio })
+  const glass = new THREE.MeshPhysicalMaterial({
+    color:0x15283e, roughness:.18, metalness:.27, clearcoat:1, clearcoatRoughness:.12,
+    ior:1.48, envMap:studio, envMapIntensity:1.35,
+  })
+  const seal = new THREE.MeshStandardMaterial({ color:0x3c5068, roughness:.55 })
   const lens = new THREE.MeshStandardMaterial({ color: 0xd4ebff, emissive: 0x93c4f7, emissiveIntensity: .41, roughness: .24 })
   const red = new THREE.MeshStandardMaterial({ color: 0xad153b, emissive: 0x7b0621, emissiveIntensity: .44, roughness: .25 })
-  const amber = new THREE.MeshBasicMaterial({ color: 0xffc677 })
 
   function shellPart(w:number,h:number,d:number,x:number,y:number,z:number,material:THREE.Material,r=.024,rot=0) {
     const part = new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(r,w*.49,h*.49,d*.49)),material)
@@ -25,46 +65,85 @@ export function buildCoach() {
     return part
   }
 
-  const profile = new THREE.Shape()
-  profile.moveTo(-1.39,.337)
-  profile.quadraticCurveTo(-1.37,.265,-1.28,.265)
+  const profile=new THREE.Shape()
+  profile.moveTo(-1.37,.332)
+  profile.quadraticCurveTo(-1.32,.268,-1.235,.265)
   for(const x of [-.88,.84]){
-    profile.lineTo(x-.245,.265)
-    profile.bezierCurveTo(x-.24,.56,x+.24,.56,x+.245,.265)
+    profile.lineTo(x-.244,.265)
+    profile.bezierCurveTo(x-.266,.562,x+.266,.562,x+.244,.265)
   }
-  profile.lineTo(1.22,.265)
-  profile.quadraticCurveTo(1.37,.27,1.40,.44)
-  profile.quadraticCurveTo(1.43,.58,1.38,.70)
-  profile.lineTo(1.15,1.255)
-  profile.quadraticCurveTo(1.08,1.402,.92,1.425)
-  profile.quadraticCurveTo(-.11,1.485,-1.27,1.421)
-  profile.quadraticCurveTo(-1.42,1.4,-1.423,1.24)
-  profile.lineTo(-1.42,.48)
-  profile.quadraticCurveTo(-1.42,.38,-1.39,.337)
+  profile.lineTo(1.172,.267)
+  profile.quadraticCurveTo(1.365,.27,1.408,.435)
+  profile.quadraticCurveTo(1.470,.604,1.396,.768)
+  profile.quadraticCurveTo(1.269,1.139,1.107,1.308)
+  profile.quadraticCurveTo(.984,1.444,.807,1.452)
+  profile.bezierCurveTo(.26,1.50,-.79,1.492,-1.179,1.431)
+  profile.quadraticCurveTo(-1.395,1.408,-1.416,1.207)
+  profile.lineTo(-1.428,.592)
+  profile.quadraticCurveTo(-1.429,.438,-1.37,.332)
   profile.closePath()
-  const body = new THREE.ExtrudeGeometry(profile,{depth:.98,bevelSize:.058,bevelThickness:.048,bevelEnabled:true,bevelSegments:4,curveSegments:10})
-  body.translate(0,0,-.49)
-  coach.add(new THREE.Mesh(body,paint))
-
-  shellPart(2.55,.14,.79,0,.335,0,trim,.05)
-  shellPart(.145,.115,.99,1.355,.318,0,skirt,.035)
-  shellPart(.13,.115,1.004,-1.39,.319,0,skirt,.04)
-  shellPart(.042,.123,.61,1.428,.472,0,trim,.018)
-  shellPart(.044,.022,.49,1.452,.478,0,skirt,.009)
-
-  // Sloped panoramic front glass. A narrow reflection strip makes the glass distinct
-  // from the closed body and from the black trim, even at small sizes.
-  const windshieldTilt=Math.atan2(.23,.56)
-  shellPart(.075,.57,.99,1.284,1.001,0,trim,.037,windshieldTilt)
-  shellPart(.084,.503,.91,1.296,1.004,0,glass,.037,windshieldTilt)
-  shellPart(.013,.052,.84,1.257,1.193,0,reflection,.007,windshieldTilt)
-  shellPart(.024,.030,.62,1.390,.824,0,trim,.006,windshieldTilt)
-  for(const z of [-.395,.395]){
-    shellPart(.045,.081,.220,1.432,.598,z,trim,.02)
-    shellPart(.045,.039,.188,1.454,.610,z,lens,.019)
-    shellPart(.033,.024,.084,1.412,.558,z,amber,.01)
+  const body=new THREE.ExtrudeGeometry(profile,{
+    depth:.945,bevelSize:.072,bevelThickness:.061,bevelEnabled:true,bevelSegments:6,curveSegments:16,
+  })
+  body.translate(0,0,-.4725)
+  // Tuck the front/rear shoulders under the compound roof rather than leaving squared ends.
+  const vertices=body.getAttribute('position')
+  for(let i=0;i<vertices.count;i++){
+    const x=vertices.getX(i),y=vertices.getY(i),z=vertices.getZ(i)
+    const taper=Math.max(0,Math.abs(x)-.96)*.065+Math.max(0,y-1.28)*.17
+    vertices.setZ(i,z*(1-taper))
   }
-  shellPart(.023,.061,.17,1.462,.388,0,paint,.01)
+  vertices.needsUpdate=true
+  const shell=new THREE.Mesh(toCreasedNormals(body,Math.PI*.29),paint)
+  coach.add(shell)
+  shell.updateMatrixWorld(true)
+
+  // Project thin glazing and lamps onto the sealed shell instead of embedding flat boxes.
+  // Tessellation allows the glass to follow the curved nose without vanishing into it.
+  const ray=new THREE.Raycaster()
+  const rayOrigin=new THREE.Vector3()
+  const rayDirection=new THREE.Vector3()
+  function fascia(side:1|-1,y:number,centerZ:number,w:number,h:number,material:THREE.Material,lift=.009){
+    const panel=new THREE.PlaneGeometry(2,2,10,10)
+    const points=panel.getAttribute('position')
+    rayDirection.set(-side,0,0)
+    for(let i=0;i<points.count;i++){
+      const u=points.getX(i),v=points.getY(i)
+      const ey=y+h*.5*v*Math.sqrt(1-.18*u*u)
+      const ez=centerZ+w*.5*u*Math.sqrt(1-.18*v*v)
+      rayOrigin.set(3*side,ey,ez)
+      ray.set(rayOrigin,rayDirection)
+      const hit=ray.intersectObject(shell,false)[0]
+      // Plane x becomes world z, so reverse the winding on the front.
+      points.setXYZ(i,(hit?.point.x??side*1.40)+side*lift,ey,ez)
+    }
+    if(side===1 && panel.index){
+      for(let i=0;i<panel.index.count;i+=3){
+        const next=panel.index.getX(i+1)
+        panel.index.setX(i+1,panel.index.getX(i+2))
+        panel.index.setX(i+2,next)
+      }
+    }
+    points.needsUpdate=true
+    panel.computeVertexNormals()
+    coach.add(new THREE.Mesh(panel,material))
+  }
+
+  shellPart(2.56,.16,.78,0,.329,0,trim,.073)
+  shellPart(.16,.156,1.012,1.359,.346,0,sill,.074)
+  shellPart(.149,.140,.991,-1.393,.357,0,sill,.061)
+  shellPart(.047,.07,.44,1.454,.376,0,brushed,.021)
+  shellPart(.018,.031,.29,1.478,.379,0,trim,.012)
+
+  // Glass and the LED signature sit flush on the continuous nose.
+  fascia(1,1.045,0,.912,.554,trim,.007)
+  fascia(1,1.047,0,.838,.480,glass,.018)
+  fascia(1,.629,0,.905,.111,sill,.010)
+  fascia(1,.647,0,.846,.033,lens,.023)
+  for(const z of [-.35,.35]){
+    fascia(1,.545,z,.166,.067,trim,.008)
+    fascia(1,.551,z,.120,.033,lens,.020)
+  }
 
   const wordmark=document.createElement('canvas')
   wordmark.width=384
@@ -92,52 +171,74 @@ export function buildCoach() {
     texture.colorSpace=THREE.SRGBColorSpace
     badge=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,toneMapped:false})
   }
+  const panel=new THREE.Shape()
+  panel.moveTo(-1.35,.482)
+  panel.quadraticCurveTo(-1.36,.522,-1.26,.532)
+  panel.lineTo(1.23,.532)
+  panel.quadraticCurveTo(1.36,.532,1.38,.477)
+  panel.quadraticCurveTo(1.34,.337,1.23,.303)
+  panel.lineTo(1.091,.298)
+  panel.bezierCurveTo(1.075,.542,.603,.542,.592,.296)
+  panel.lineTo(-.632,.293)
+  panel.bezierCurveTo(-.652,.542,-1.111,.542,-1.126,.296)
+  panel.lineTo(-1.262,.300)
+  panel.quadraticCurveTo(-1.36,.315,-1.35,.482)
+  const sillGeo=new THREE.ShapeGeometry(panel,16)
+  const sillFace=sill.clone()
+  sillFace.side=THREE.DoubleSide
+
   for(const side of [-1,1]){
-    const z = (offset:number)=>side*offset
-    shellPart(2.44,.45,.046,-.115,1.078,z(.535),trim,.022)
-    const panes=[[-1.04,.37],[-.62,.43],[-.14,.44],[.365,.46],[.87,.43]]
-    for(const [x,w] of panes){
-      shellPart(w,.367,.043,x,1.083,z(.551),glass,.019)
-      shellPart(w-.047,.043,.012,x,1.224,z(.579),reflection,.005)
+    const z=(offset:number)=>side*offset
+    const bodySkirt=new THREE.Mesh(sillGeo,sillFace)
+    bodySkirt.position.z=z(.528)
+    coach.add(bodySkirt)
+
+    shellPart(2.418,.467,.071,-.097,1.092,z(.510),trim,.034)
+    shellPart(2.355,.405,.074,-.097,1.104,z(.531),glass,.035)
+    for(const x of [-.823,-.306,.224,.71]){
+      shellPart(.019,.388,.026,x,1.104,z(.571),seal,.009)
     }
-    // Thin body-colour separation, a single clean cobalt belt and a sealed passenger door.
-    shellPart(2.49,.044,.036,-.068,.758,z(.537),blue,.016)
-    shellPart(2.39,.020,.029,-.104,.704,z(.535),skirt,.010)
-    shellPart(.024,.339,.017,.634,.575,z(.545),skirt,.006)
-    shellPart(.023,.318,.017,1.082,.574,z(.545),skirt,.006)
-    shellPart(.084,.025,.031,.943,.624,z(.552),trim,.01)
-    shellPart(.026,.072,.114,1.03,1.024,z(.60),trim,.012)
-    shellPart(.175,.112,.096,1.07,1.073,z(.658),paint,.031)
-    shellPart(.022,.081,.066,1.005,1.071,z(.663),glass,.008)
+    shellPart(2.36,.029,.038,-.11,.787,z(.536),blue,.014)
+    shellPart(2.25,.012,.021,-.11,.755,z(.539),brushed,.005)
+
+    // A broad passenger door, glass mullion, inset handle and a compact mirror housing.
+    shellPart(.021,.245,.013,.676,.656,z(.543),seal,.005)
+    shellPart(.017,.245,.013,1.081,.656,z(.534),seal,.005)
+    shellPart(.409,.016,.016,.878,.537,z(.546),brushed,.006)
+    shellPart(.09,.026,.022,.937,.65,z(.557),trim,.012)
+    shellPart(.11,.029,.132,1.079,1.08,z(.577),trim,.012)
+    shellPart(.163,.076,.094,1.076,1.092,z(.658),paint,.038)
+    shellPart(.023,.053,.065,1.003,1.094,z(.66),glass,.011)
 
     if(badge){
-      const mark=new THREE.Mesh(new THREE.PlaneGeometry(.81,.169),badge)
-      mark.position.set(-.02,.562,z(.551))
+      const mark=new THREE.Mesh(new THREE.PlaneGeometry(.87,.181),badge)
+      mark.position.set(-.057,.637,z(.55))
       if(side===-1)mark.rotateY(Math.PI)
       coach.add(mark)
     }
   }
 
-  // The rear remains a closed, painted shell with a shallow inset window.
-  shellPart(.062,.448,.936,-1.443,1.075,0,trim,.029)
-  shellPart(.053,.368,.849,-1.466,1.083,0,glass,.025)
-  shellPart(.012,.040,.758,-1.495,1.222,0,reflection,.006)
-  shellPart(.039,.047,.925,-1.449,.747,0,blue,.016)
-  shellPart(.042,.075,.33,-1.456,.462,0,skirt,.020)
-  shellPart(.030,.032,.16,-1.482,.465,0,paint,.010)
-  for(const z of [-.397,.397]){
-    shellPart(.036,.162,.139,-1.453,.571,z,trim,.018)
-    shellPart(.021,.132,.096,-1.477,.577,z,red,.011)
-    shellPart(.020,.026,.070,-1.488,.541,z,lens,.008)
+  // The painted rear hatch is fully closed underneath its inset glass and red light bar.
+  fascia(-1,1.083,0,.907,.462,trim,.007)
+  fascia(-1,1.084,0,.834,.387,glass,.015)
+  fascia(-1,.685,0,.950,.079,sill,.009)
+  fascia(-1,.689,0,.870,.035,red,.020)
+  fascia(-1,.477,0,.347,.075,brushed,.008)
+  fascia(-1,.478,0,.176,.035,paint,.018)
+
+  // Sculpted, low-profile HVAC shroud plus two small metal air intake banks.
+  shellPart(.867,.106,.589,-.205,1.497,0,paint,.052)
+  shellPart(.666,.012,.464,-.207,1.553,0,brushed,.006)
+  for(let i=0;i<9;i++){
+    shellPart(.016,.012,.333,-.491+i*.071,1.562,0,paint,.005)
   }
+  shellPart(.219,.023,.223,.638,1.468,0,paint,.011)
 
-  // Body-colour HVAC cap and fine metal louvers, not dark holes in the roof.
-  shellPart(.70,.092,.578,-.14,1.497,0,paint,.045)
-  shellPart(.47,.020,.418,-.14,1.546,0,skirt,.009)
-  for(let i=0;i<6;i++)shellPart(.017,.014,.335,-.313+i*.069,1.56,0,paint,.006)
-  shellPart(.276,.03,.222,.57,1.462,0,paint,.013)
-
-  const tire=new THREE.CylinderGeometry(.216,.216,.155,32).rotateX(Math.PI/2)
+  const tire=new THREE.LatheGeometry([
+    new THREE.Vector2(.140,-.073),new THREE.Vector2(.192,-.078),new THREE.Vector2(.216,-.054),
+    new THREE.Vector2(.220,-.032),new THREE.Vector2(.220,.033),new THREE.Vector2(.213,.058),
+    new THREE.Vector2(.191,.077),new THREE.Vector2(.141,.075),
+  ],32).rotateX(Math.PI/2)
   const rim=new THREE.CylinderGeometry(.139,.139,.025,24).rotateX(Math.PI/2)
   const hub=new THREE.CylinderGeometry(.048,.048,.02,16).rotateX(Math.PI/2)
   const rimInset=new THREE.CylinderGeometry(.109,.109,.011,24).rotateX(Math.PI/2)
@@ -146,18 +247,18 @@ export function buildCoach() {
       const wheel=new THREE.Group()
       wheel.position.set(x,.216,side*.470)
       wheel.add(new THREE.Mesh(tire,rubber))
-      const plate=new THREE.Mesh(rim,alloy)
-      plate.position.z=.080*side
+      const plate=new THREE.Mesh(rim,brushed)
+      plate.position.z=.071*side
       const inset=new THREE.Mesh(rimInset,trim)
-      inset.position.z=.094*side
+      inset.position.z=.084*side
       const cap=new THREE.Mesh(hub,alloy)
-      cap.position.z=.103*side
+      cap.position.z=.098*side
       wheel.add(plate,inset,cap)
       for(let i=0;i<5;i++){
         const a=i*Math.PI*2/5
         const spoke=new THREE.Mesh(new THREE.BoxGeometry(.073,.016,.012),alloy)
         spoke.rotation.z=a
-        spoke.position.set(.075*Math.cos(a),.075*Math.sin(a),.103*side)
+        spoke.position.set(.075*Math.cos(a),.075*Math.sin(a),.095*side)
         wheel.add(spoke)
       }
       coach.add(wheel)
