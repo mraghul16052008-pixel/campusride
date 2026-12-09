@@ -39,6 +39,7 @@ function soft(key:string | object,target:number){
 }
 const roleTrack=one('.role-track'), roleLayout=one('.roles-layout'), roleCards=Array.from(one('.role-cards').querySelectorAll<HTMLElement>('.role-card')), roleMarkers=Array.from(one('.role-index').querySelectorAll<HTMLElement>('li'));
 let heroPin=0, heroTravel=1, heroIsPinned=false;
+let tripPin=0, tripTravel=1, tripIsPinned=false;
 const phone=matchMedia('(max-width:600px)');let roleMode=false, roleStep=1, rolePin=0, roleActive=-1;
 function measureLayout(){
   const viewportHeight=document.documentElement.clientHeight || innerHeight;
@@ -49,6 +50,13 @@ function measureLayout(){
   heroIsPinned=getComputedStyle(sticky).position==='sticky'&&sticky.offsetHeight+heroPin<=viewportHeight+1;
   scene.classList.toggle('scene-unpinned',!heroIsPinned);
   heroTravel=Math.max(1,heroIsPinned?scene.offsetHeight-sticky.offsetHeight:sticky.offsetHeight*.78);
+
+  const tripSpace=viewportHeight-nav.offsetHeight-tripCard.offsetHeight;
+  tripIsPinned=!reduced.matches && tripSpace>=28;
+  tripPin=nav.offsetHeight+Math.max(14,Math.min(92,Math.floor(tripSpace/2)));
+  setStyle(tripStory,'--trip-pin',tripPin+'px');
+  tripStory.classList.toggle('trip-scrub',tripIsPinned);
+  tripTravel=Math.max(1,tripStory.offsetHeight-tripCard.offsetHeight);
 
   const candidate=!reduced.matches&&viewportHeight>=(phone.matches?730:630);
   roles.classList.toggle('role-scroll',candidate);
@@ -112,9 +120,9 @@ function paintRoles(){
   });
 }
 
-const atlasCards=[...root.querySelectorAll<HTMLElement>('.atlas-step')], atlasVisual=one('.atlas-visual'), atlasShuttle=one<SVGGElement>('#atlas-shuttle');
+const atlasCards=[...root.querySelectorAll<HTMLElement>('.atlas-step')], atlasShuttle=one<SVGGElement>('#atlas-shuttle');
 const atlasPins=[...root.querySelectorAll<SVGGElement>('.atlas-pin')], atlasLabels=['Pickup stop','On the route','Campus stop'];
-const tripStrip=one('.trip-progress'), tripStages=[...tripStrip.children];
+const tripStory=one('.trip-story'), tripCard=one('.trip-card'), atlasLabel=one('#atlas-label');
 const atlasLen=atlasRoute.getTotalLength(), middle={x:335,y:174};
 let midAtlas=.5,best=Infinity, atlasLast=-1,atlasWasMotion:boolean|null=null;
 for(let j=0;j<=200;j++){
@@ -122,34 +130,35 @@ for(let j=0;j<=200;j++){
  if(d<best){best=d;midAtlas=j/200;}
 }
 function paintAtlas(){
- const h=innerHeight;
- const narrow=innerWidth<=690, motion=!reduced.matches;
- const bounds=atlasVisual.getBoundingClientRect();
- const guide=narrow?h*.72:h*.58;
- const tops=atlasCards.map(e=>e.getBoundingClientRect().top);
- let a=tops[1]>guide?clamp((guide-tops[0])/Math.max(1,tops[1]-tops[0])):1+clamp((guide-tops[1])/Math.max(1,tops[2]-tops[1]));
- a=soft('atlas',a);
+ const motion=!reduced.matches;
+ const bounds=tripStory.getBoundingClientRect();
+ const guide=innerHeight*.76;
+ // Scroll the card at a measured, fixed offset when it fits; short screens keep normal flow.
+ const a=soft('atlas',!motion?2:tripIsPinned
+  ?2*clamp((tripPin-bounds.top)/tripTravel)
+  :2*clamp((guide-bounds.top)/Math.max(1,bounds.height)));
  const ease=easeMotion;
- const phase=Math.min(2,Math.floor(a+.25));
+ const phase=a<.35?0:a<1.9?1:2;
  const p=motion?(a<1?midAtlas*ease(a):midAtlas+(1-midAtlas)*ease(a-1)):1;
  const pt=atlasRoute.getPointAtLength(atlasLen*p);
  const left=atlasRoute.getPointAtLength(Math.max(0,atlasLen*p-2)), right=atlasRoute.getPointAtLength(Math.min(atlasLen,atlasLen*p+2));
  const angle=Math.atan2(right.y-left.y,right.x-left.x)*180/Math.PI;
  setStyle(atlasRoute,'stroke-dashoffset',1-p);
- setStyle(tripStrip,'--p',motion?a/2:1);
+ setStyle(tripStory,'--trip-progress',a/2);
  atlasShuttle.setAttribute('transform','translate('+pt.x+' '+pt.y+') rotate('+angle+')');
  setStyle(atlasShuttle,'opacity',motion?1:0);
- setStyle(atlasVisual,'--atlas-in',motion?ease(clamp((h*.93-bounds.top)/(h*.44))):1);
  if(phase!==atlasLast||motion!==atlasWasMotion){
-   atlasCards.forEach((e,i)=>e.classList.toggle('is-active',i===phase&&motion));
+   atlasCards.forEach((e,i)=>{
+    e.classList.toggle('is-active',i===phase&&motion);
+    e.classList.toggle('is-passed',i<phase&&motion);
+    if(i===phase&&motion)e.setAttribute('aria-current','step');
+    else e.removeAttribute('aria-current');
+   });
    atlasPins.forEach((e,i)=>e.classList.toggle('is-active',i===phase&&motion));
-   one('#atlas-label').textContent=motion?atlasLabels[phase]:'Pickup to campus';
-   tripStages.forEach((e,i)=>e.toggleAttribute('data-active',i===phase&&motion));
+   atlasLabel.textContent=motion?atlasLabels[phase]:'Pickup to campus';
    atlasLast=phase;atlasWasMotion=motion;
  }
- atlasCards.forEach((e,i)=>setStyle(e,'--card-in',motion?ease(clamp((h*.96-tops[i])/(h*.25))):1));
- const note=one('.support-note');
- setStyle(note,'--support-in',motion?ease(clamp((h*.97-one('.support-intro').getBoundingClientRect().top)/(h*.45))):1);
+
 }
 
 function paint(now=performance.now()){raf=0;const h=window.innerHeight;startMotion(now,h);paintRoles();paintAtlas();const vis=(e:Element)=>clamp((h*.96-e.getBoundingClientRect().top)/(h*.6));const sr=scene.getBoundingClientRect();const sc=soft('hero',reduced.matches?1:clamp(((heroIsPinned?heroPin:nav.offsetHeight)-sr.top)/heroTravel));
@@ -164,6 +173,7 @@ setStyle(scene,'--ride',sc); setStyle(root,'--page',clamp(scrollY/Math.max(1,doc
 const a=reduced.matches?1:vis(roleTrack), c=soft('arrival',reduced.matches?1:clamp((h*.94-last.getBoundingClientRect().top)/(h*.58)));
 setStyle(stack,'--p',a);setStyle(roles,'--deck-y',((1-a)*(compact?19:46))+'px');setStyle(stack,'--ry',(-21+23*a)+'deg');setStyle(stack,'--rx',(15-15*a)+'deg');
 setStyle(last,'--arrive',ease(c));
+setStyle(one('.support-note'),'--support-in',reduced.matches?1:ease(clamp((h*.97-one('.support-intro').getBoundingClientRect().top)/(h*.45))));
 faqItems.forEach((el,i)=>{const n=reduced.matches?1:ease(clamp((h*(.95-(i%3)*.035)-el.getBoundingClientRect().top)/(h*.24)));setStyle(el,'--item-y',(1-n)*22+'px');setStyle(el,'--item-o',.70+.30*n)});
 rev.forEach(el=>{const p=reduced.matches?1:clamp((h*.94-el.getBoundingClientRect().top)/(h*.21));setStyle(el,'--reveal-y',(1-p)*16+'px');setStyle(el,'--reveal-o',.67+.33*p)})
 if(hasMotionTail)tick();
@@ -191,6 +201,7 @@ window.addEventListener('resize',measureLayout,{passive:true});
 systemMotion.addEventListener('change',updateMotion);
 const navSize=typeof ResizeObserver==='function'?new ResizeObserver(measureLayout):undefined;
 navSize?.observe(nav);
+navSize?.observe(tripCard);
 document.fonts?.ready.then(()=>{if(!disposed)measureLayout()});
 let disposed=false;
 measureLayout();

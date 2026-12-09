@@ -85,32 +85,6 @@
 }
 .cr-landing .role-scroll .role-index li[aria-current=step]{color:#064e99;font-weight:690}
 
-/* The blue path carries into a Maps-inspired progress strip. Keep the map label and data real. */
-.cr-landing .atlas-board .atlas-header{padding-bottom:2px}
-.cr-landing .atlas-status{
- display:grid;grid-template-columns:minmax(0,1fr) auto;line-height:1.15;gap:7px 12px;
- border-radius:23px;padding:9px 14px 11px
-}
-.cr-landing .atlas-status strong{font-size:clamp(.76rem,1.15vw,.98rem);letter-spacing:-.015em}
-.cr-landing .atlas-status .sample{font-size:.68rem;white-space:nowrap;color:#46566f}
-.cr-landing .trip-progress{
- --p:0;list-style:none;grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
- position:relative;margin:0;padding:0;isolation:isolate
-}
-.cr-landing .trip-progress::before,.cr-landing .trip-progress::after{
- content:"";position:absolute;top:4px;left:16.6667%;width:66.6666%;height:2px;border-radius:100px;z-index:-1
-}
-.cr-landing .trip-progress::before{background:#bacce5}
-.cr-landing .trip-progress::after{background:#0065ce;transform-origin:left;transform:scaleX(var(--p));transition:none}
-.cr-landing .trip-progress li{display:grid;justify-items:center;gap:5px;color:#4b566a;text-align:center;font-size:.64rem;font-weight:570}
-.cr-landing .trip-progress li::before{
- box-sizing:border-box;content:"";width:10px;height:10px;border-radius:50%;border:2px solid #a5b9d4;background:#f9fbff;
- transition:background 180ms ease,border-color 180ms ease,box-shadow 180ms ease
-}
-.cr-landing .trip-progress li[data-active]{color:#004e9f;font-weight:720}
-.cr-landing .trip-progress li[data-active]::before{background:#0065ce;border-color:#fff;box-shadow:0 0 0 1.5px #0065ce}
-.cr-landing .atlas-step .atlas-card{transition:border-color 220ms ease,box-shadow 220ms ease}
-.cr-landing .atlas-step.is-active .atlas-card{box-shadow:0 12px 35px #153c7914}
 .cr-landing .handoff[data-route=trip] .track{stroke:#0065ce}
 .cr-landing #help .faqitem button{min-height:52px}
 .cr-landing #help .faqitem button span{
@@ -125,16 +99,15 @@
  .cr-landing .role-scroll .role-index li{padding:6px 0;font-size:clamp(.69rem,3vw,.82rem)}
  .cr-landing .atlas-status{padding:8px 10px;gap:6px 8px;border-radius:20px;margin-bottom:10px}
  .cr-landing .atlas-status .sample{font-size:.61rem}
- .cr-landing .trip-progress li{font-size:.59rem;gap:4px}
 }
 @media(max-height:780px) and (max-width:690px){.cr-landing .atlas-visual{position:relative;top:auto}}
 @media(prefers-reduced-motion:reduce){
- .cr-landing .role-scroll .role-index::before,.cr-landing #help .faqitem button span,.cr-landing .atlas-step .atlas-card,.cr-landing .trip-progress li::before{transition:none}
+ .cr-landing .role-scroll .role-index::before,.cr-landing #help .faqitem button span,.cr-landing .atlas-step .atlas-card{transition:none}
 }
 @media(forced-colors:active){
- .cr-landing .role-scroll .role-index li[aria-current=step],.cr-landing .trip-progress li[data-active]{outline:1px solid Highlight;border-radius:100px}
+ .cr-landing .role-scroll .role-index li[aria-current=step]{outline:1px solid Highlight;border-radius:100px}
 }
- .cr-landing.reduce .role-scroll .role-index::before,.cr-landing.reduce #help .faqitem button span,.cr-landing.reduce .atlas-step .atlas-card,.cr-landing.reduce .trip-progress li::before{transition:none}
+ .cr-landing.reduce .role-scroll .role-index::before,.cr-landing.reduce #help .faqitem button span,.cr-landing.reduce .atlas-step .atlas-card{transition:none}
 
 .cr-landing .navright button.btn{min-height:40px}
 .cr-landing #access .subbtn:not(.signin-entry){background:white;color:#064e99;border-color:#b3cce7}
@@ -199,3 +172,80 @@ html:has(.signin-sheet[open]){overflow:hidden}
 }
 .cr-landing.reduce .scene-main{min-height:0}
 .cr-landing .signin-help .signin-create{color:#0056b4;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+/* A single illustrated trip card, with opaque reading surfaces and one floating map label. */
+.cr-landing .trip-story{--trip-progress:0;--trip-pin:83px}
+.cr-landing .trip-scrub::after{content:"";display:block;height:clamp(330px,63svh,600px)}
+.cr-landing .atlas-layout.trip-card{
+ position:relative;display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);
+ gap:0;align-items:stretch;border:1px solid #dfe5ee;border-radius:34px;background:#fff;
+ box-shadow:0 18px 60px #1c355611
+}
+.cr-landing .trip-scrub .trip-card{position:sticky;top:var(--trip-pin)}
+.cr-landing .trip-card-head{
+ grid-column:1/-1;display:flex;align-items:center;gap:13px;
+ padding:19px 23px;border-bottom:1px solid #e7ebf1;min-width:0
+}
+.cr-landing .trip-card-head h3{font-size:1.12rem;line-height:1.2}
+.cr-landing .trip-card-head p{color:#526176;font-size:.8rem;margin-top:3px}
+.cr-landing .trip-card-icon{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:14px;background:#eaf3fe;color:#0065ce}
+.cr-landing .trip-card-icon svg{width:23px;height:23px}
+.cr-landing .trip-card-badge{
+ margin-left:auto;text-align:center;border:1px solid #e2e8f0;border-radius:100px;padding:5px 10px;
+ background:#f9fafc;color:#48576b;font-size:.69rem;font-weight:650
+}
+.cr-landing .trip-card .atlas-visual{position:relative;top:auto;perspective:none;z-index:auto;padding:0}
+.cr-landing .trip-card .atlas-board{
+ display:grid;align-items:center;height:100%;border:0;border-radius:0 0 0 33px;box-shadow:none;transform:none;
+ background:radial-gradient(at 61% 32%,#edf3f8,#e4edf7 64%,#eaf1f7)
+}
+.cr-landing .trip-card .atlas-svg{max-height:none}
+.cr-landing .trip-card .atlas-status{
+ position:absolute;inset:12px auto auto 12px;display:flex;align-items:center;gap:7px;
+ padding:5px 10px;margin:0;min-height:0;border-radius:100px;color:#244263
+}
+.cr-landing .trip-map-dot{width:7px;height:7px;border-radius:50%;background:#0065ce}
+.cr-landing .trip-card .atlas-steps{
+ display:grid;grid-template-rows:repeat(3,minmax(min-content,1fr));gap:0;
+ position:relative;margin:0;padding:13px 17px 13px 15px
+}
+.cr-landing .trip-card .atlas-steps::before,.cr-landing .trip-card .atlas-steps::after{
+ content:"";position:absolute;pointer-events:none;left:29px;top:21%;height:58%;width:2px;background:#e0e9f4
+}
+.cr-landing .trip-card .atlas-steps::after{background:#7eaff0;transform:scaleY(var(--trip-progress));transform-origin:top}
+.cr-landing .trip-card .atlas-step{
+ grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:center;position:relative;z-index:1;padding:2px 0
+}
+.cr-landing .trip-card .atlas-num{
+ display:grid;place-items:center;width:30px;height:30px;float:none;padding:0;margin:0;border-radius:50%;
+ border:1px solid #cedbed;background:#f8fbff;color:#435b7a;font-size:.75rem
+}
+.cr-landing .trip-card .atlas-step.is-active .atlas-num{color:white;background:#0065ce;border-color:#0065ce}
+.cr-landing .trip-card .atlas-step.is-passed .atlas-num{color:#005bb4;background:#e7f1ff;border-color:#c8ddf5}
+.cr-landing .trip-card .atlas-card{
+ height:100%;display:flex;flex-direction:column;justify-content:center;padding:12px 13px;transform:none;
+ background:transparent;border:1px solid transparent;box-shadow:none;border-radius:16px
+}
+.cr-landing .trip-card .atlas-step.is-active .atlas-card{background:#eef5ff;border-color:#dceafb;box-shadow:none}
+.cr-landing .trip-card .atlas-tag{margin:0 0 3px;color:#475d77;font-size:.65rem}
+.cr-landing .trip-card .atlas-card h4{margin:0;color:#1d2c42;font-size:clamp(.94rem,1.65vw,1.23rem);font-weight:720;letter-spacing:-.025em;line-height:1.18}
+.cr-landing .trip-card .atlas-copy{margin:4px 0 0;color:#4b5d75;font-size:clamp(.76rem,1.13vw,.93rem);line-height:1.42}
+@media(max-width:690px){
+ .cr-landing .atlas-layout.trip-card{grid-template-columns:1fr;border-radius:25px}
+ .cr-landing .trip-card-head{gap:8px;padding:11px 12px}
+ .cr-landing .trip-card-head h3{font-size:.96rem}
+ .cr-landing .trip-card-head p{font-size:.71rem}
+ .cr-landing .trip-card-icon{width:35px;height:35px;border-radius:11px}
+ .cr-landing .trip-card-icon svg{width:19px;height:19px}
+ .cr-landing .trip-card-badge{padding:3px 6px;font-size:.61rem;line-height:1.2;max-width:96px}
+ .cr-landing .trip-card .atlas-board{border-radius:0}
+ .cr-landing .trip-card .atlas-svg{max-height:min(24svh,200px)}
+ .cr-landing .trip-card .atlas-status{inset:7px auto auto 8px;padding:4px 7px}
+ .cr-landing .trip-card .atlas-steps{padding:7px 8px 8px}
+ .cr-landing .trip-card .atlas-steps::before,.cr-landing .trip-card .atlas-steps::after{left:22px}
+ .cr-landing .trip-card .atlas-step{gap:6px}
+ .cr-landing .trip-card .atlas-card{padding:7px 8px;border-radius:12px}
+}
+@media(forced-colors:active){
+ .cr-landing .trip-card .atlas-step[aria-current=step] .atlas-card{outline:2px solid Highlight;outline-offset:-2px}
+}

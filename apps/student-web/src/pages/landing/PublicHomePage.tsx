@@ -147,16 +147,19 @@ function JourneyChapter() {
 <div className="atlas-title">
 <p className="kicker">02 / How it works</p>
 <h2 id="journey-title">From pickup<br />{' '}to campus.</h2>
-<p className="lead">Follow the route to see what to check before you leave.</p>
+<p className="lead">Follow an example trip, from finding your stop to getting to campus.</p>
 </div>
-<div className="atlas-layout">
+<div className="trip-story">
+<div className="atlas-layout trip-card">
+<header className="trip-card-head">
+<span className="trip-card-icon" aria-hidden="true">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg>
+</span>
+<div><h3>Campus shuttle</h3><p>Pickup to campus</p></div>
+<span className="trip-card-badge">Illustrated route <span aria-hidden="true">·</span> Not live</span>
+</header>
 <div className="atlas-visual">
 <div className="atlas-board" aria-hidden="true">
-<div className="atlas-header">
-<span>
-<i /> ROUTE OVERVIEW</span>
-<span>ILLUSTRATED JOURNEY</span>
-</div>
 <svg viewBox="0 0 680 380" aria-hidden="true" className="atlas-svg">
 <defs>
 <pattern id="atlas-grid" width="37" height="25" patternUnits="userSpaceOnUse" patternTransform="skewX(-33)">
@@ -241,47 +244,44 @@ function JourneyChapter() {
 <circle r="11" className="pin-core" />
 <text y="4" textAnchor="middle">3</text>
 </g>
-<g id="atlas-shuttle" aria-hidden="true">
+<g id="atlas-shuttle" aria-hidden="true" opacity="0">
 <rect x="-16" y="-8" width="32" height="16" rx="6" fill="#2055d9" stroke="#fff" strokeWidth="2" />
 <path d="M3 -4H10V4H3zM-9 -4H-1V4H-9z" fill="#d7e7ff" />
 </g>
 </svg>
 <div className="atlas-status">
-<strong id="atlas-label">Pickup stop</strong>
-<span className="sample">Illustrated · Not live</span>
-<ol className="trip-progress" aria-hidden="true"><li data-active>Pickup</li><li>On route</li><li>Campus</li></ol>
+<span className="trip-map-dot" aria-hidden="true" />
+<strong id="atlas-label">Pickup to campus</strong>
 </div>
 </div>
 </div>
-<ol className="atlas-steps grid list-none" aria-label="Before your trip">
+<ol className="atlas-steps" aria-label="Three steps from pickup to campus">
 <li className="atlas-step">
+<span className="atlas-num" aria-hidden="true">1</span>
 <div className="atlas-card">
-<span className="atlas-num">01</span>
-<p className="atlas-tag">The route</p>
-<h3>Find your assigned route.</h3>
-<p className="atlas-copy">See which campus bus serves your stop before planning when to leave.</p>
-<small>Assigned bus · Route overview</small>
+<p className="atlas-tag">Pickup</p>
+<h4>Know where to wait.</h4>
+<p className="atlas-copy">Find your assigned stop and planned pickup time.</p>
 </div>
 </li>
 <li className="atlas-step">
+<span className="atlas-num" aria-hidden="true">2</span>
 <div className="atlas-card">
-<span className="atlas-num">02</span>
-<p className="atlas-tag">The pickup</p>
-<h3>Know when to be at your stop.</h3>
-<p className="atlas-copy">Check your assigned stop and its planned pickup time in one place.</p>
-<small>Assigned stop · Planned time</small>
+<p className="atlas-tag">On the route</p>
+<h4>Follow your bus route.</h4>
+<p className="atlas-copy">See the stops on your route and check transport notices.</p>
 </div>
 </li>
 <li className="atlas-step">
+<span className="atlas-num" aria-hidden="true">3</span>
 <div className="atlas-card">
-<span className="atlas-num">03</span>
-<p className="atlas-tag">Before you leave</p>
-<h3>Check for transport notices.</h3>
-<p className="atlas-copy">Review updates from your college transport office so you know if your route or pickup plan has changed.</p>
-<small>Route changes · Transport notices</small>
+<p className="atlas-tag">Campus</p>
+<h4>Know where to get off.</h4>
+<p className="atlas-copy">Check your drop-off stop before the trip.</p>
 </div>
 </li>
 </ol>
+</div>
 </div>
 </section>
   )
