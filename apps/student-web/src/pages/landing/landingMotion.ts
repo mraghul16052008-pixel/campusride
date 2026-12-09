@@ -99,7 +99,8 @@ function paintRoles(){
 }
 
 const atlasCards=[...root.querySelectorAll<HTMLElement>('.atlas-step')], atlasVisual=one('.atlas-visual'), atlasShuttle=one<SVGGElement>('#atlas-shuttle');
-const atlasPins=[...root.querySelectorAll<SVGGElement>('.atlas-pin')], atlasLabels=['01 / The route','02 / The pickup','03 / Before you leave'];
+const atlasPins=[...root.querySelectorAll<SVGGElement>('.atlas-pin')], atlasLabels=['Pickup stop','On the route','Campus stop'];
+const tripStrip=one('.trip-progress'), tripStages=[...tripStrip.children];
 const atlasLen=atlasRoute.getTotalLength(), middle={x:335,y:174};
 let midAtlas=.5,best=Infinity, atlasLast=-1,atlasWasMotion:boolean|null=null;
 for(let j=0;j<=200;j++){
@@ -121,13 +122,15 @@ function paintAtlas(){
  const left=atlasRoute.getPointAtLength(Math.max(0,atlasLen*p-2)), right=atlasRoute.getPointAtLength(Math.min(atlasLen,atlasLen*p+2));
  const angle=Math.atan2(right.y-left.y,right.x-left.x)*180/Math.PI;
  setStyle(atlasRoute,'stroke-dashoffset',1-p);
+ setStyle(tripStrip,'--p',motion?a/2:1);
  atlasShuttle.setAttribute('transform','translate('+pt.x+' '+pt.y+') rotate('+angle+')');
  setStyle(atlasShuttle,'opacity',motion?Math.min(1,Math.abs(p-[0,midAtlas,1][phase])*28):0);
  setStyle(atlasVisual,'--atlas-in',motion?ease(clamp((h*.93-bounds.top)/(h*.44))):1);
  if(phase!==atlasLast||motion!==atlasWasMotion){
    atlasCards.forEach((e,i)=>e.classList.toggle('is-active',i===phase&&motion));
    atlasPins.forEach((e,i)=>e.classList.toggle('is-active',i===phase&&motion));
-   one('#atlas-label').textContent=motion?atlasLabels[phase]:'01–03 / Your trip';
+   one('#atlas-label').textContent=motion?atlasLabels[phase]:'Pickup to campus';
+   tripStages.forEach((e,i)=>e.toggleAttribute('data-active',i===phase&&motion));
    atlasLast=phase;atlasWasMotion=motion;
  }
  atlasCards.forEach((e,i)=>setStyle(e,'--card-in',motion?ease(clamp((h*.96-tops[i])/(h*.25))):1));
