@@ -13,6 +13,7 @@ export function startLandingMotion(root:HTMLElement) {
   const reduced={get matches(){return systemMotion.matches||document.documentElement.hasAttribute('data-reduce-motion')}};
   const hero=mountHero(one('[data-hero-3d]'),()=>reduced.matches);
   let previousPhase='';
+const nav=one('.navshell');
 const scene=one('.scene'), sticky=one('.scene-main'), roles=one('.roles'), stack=one('.stack'), last=one('#access'), rev=[...root.querySelectorAll<HTMLElement>('.reveal')];
 const bridges=[...root.querySelectorAll<HTMLElement>('.handoff')].map(el=>{const path=el.querySelector<SVGPathElement>('.track')!, base=el.querySelector<SVGPathElement>('.under')!, length=base.getTotalLength();path.removeAttribute('pathLength');path.removeAttribute('stroke-dasharray');path.removeAttribute('stroke-dashoffset');const marker=document.createElement('b');marker.className='travel-dot';el.append(marker);return {el,path,marker,base,length,progress:-1,samples:Array.from({length:81},(_,i)=>base.getPointAtLength(i*length/80))}});const faqItems=[...root.querySelectorAll<HTMLElement>('.faqitem')];
 const clamp=(x:number,a=0,b=1)=>Math.min(b,Math.max(a,x)), atlasRoute=one<SVGPathElement>('#atlas-route');let raf=0;
@@ -37,17 +38,29 @@ function soft(key:string | object,target:number){
   motionValues.set(key,x);hasMotionTail=true;return x;
 }
 const roleTrack=one('.role-track'), roleLayout=one('.roles-layout'), roleCards=Array.from(one('.role-cards').querySelectorAll<HTMLElement>('.role-card')), roleMarkers=Array.from(one('.role-index').querySelectorAll<HTMLElement>('li'));
+let heroPin=0, heroTravel=1, heroIsPinned=false;
 const phone=matchMedia('(max-width:600px)');let roleMode=false, roleStep=1, rolePin=0, roleActive=-1;
-function measureRoles(){
-  const candidate=!reduced.matches&&innerHeight>=(phone.matches?730:630);
+function measureLayout(){
+  const viewportHeight=document.documentElement.clientHeight || innerHeight;
+  setStyle(root,'--landing-nav-height',nav.offsetHeight+'px');
+  // An oversized hero should scroll normally rather than stick behind the nav.
+  scene.classList.remove('scene-unpinned');
+  heroPin=parseFloat(getComputedStyle(sticky).top)||0;
+  heroIsPinned=getComputedStyle(sticky).position==='sticky'&&sticky.offsetHeight+heroPin<=viewportHeight+1;
+  scene.classList.toggle('scene-unpinned',!heroIsPinned);
+  heroTravel=Math.max(1,heroIsPinned?scene.offsetHeight-sticky.offsetHeight:sticky.offsetHeight*.78);
+
+  const candidate=!reduced.matches&&viewportHeight>=(phone.matches?730:630);
   roles.classList.toggle('role-scroll',candidate);
-  const style=getComputedStyle(roleLayout);
-  rolePin=parseFloat(style.top)||0;
-  roleMode=candidate&&roleLayout.offsetHeight+rolePin+12<=innerHeight;
+  rolePin=parseFloat(getComputedStyle(roleLayout).top)||0;
+  roleMode=candidate&&roleLayout.offsetHeight+rolePin+12<=viewportHeight;
   roles.classList.toggle('role-scroll',roleMode);
   if(roleMode)roleStep=Math.max(1,(roleTrack.offsetHeight-roleLayout.offsetHeight)/3.3);
   if(!roleMode){
-    roleMarkers.forEach(m=>m.removeAttribute('aria-current'));roleActive=-1;
+    roleMarkers.forEach(m=>m.removeAttribute('aria-current'));
+    delete roles.dataset.currentRole;
+    roles.style.removeProperty('--role-position');
+    roleActive=-1;
   }
   tick();
 }
@@ -75,6 +88,7 @@ function paintRoles(){
   const mix=clamp((within-.65)/.34);
   const eased=mix*mix*(3-2*mix);
   const next=Math.min(3,phase+1);
+  setStyle(roles,'--role-position',Math.min(3,phase+eased));
   const active=eased>=.5?next:Math.min(3,phase);
   if(active!==roleActive){
     roleMarkers.forEach((m,i)=>i===active?m.setAttribute('aria-current','step'):m.removeAttribute('aria-current'));
@@ -111,7 +125,7 @@ function paintAtlas(){
  const h=innerHeight;
  const narrow=innerWidth<=690, motion=!reduced.matches;
  const bounds=atlasVisual.getBoundingClientRect();
- const guide=narrow&&getComputedStyle(atlasVisual).position==='sticky'?Math.max(h*.65,Math.min(h*.78,bounds.bottom+125)):h*.58;
+ const guide=narrow?h*.72:h*.58;
  const tops=atlasCards.map(e=>e.getBoundingClientRect().top);
  let a=tops[1]>guide?clamp((guide-tops[0])/Math.max(1,tops[1]-tops[0])):1+clamp((guide-tops[1])/Math.max(1,tops[2]-tops[1]));
  a=soft('atlas',a);
@@ -124,7 +138,7 @@ function paintAtlas(){
  setStyle(atlasRoute,'stroke-dashoffset',1-p);
  setStyle(tripStrip,'--p',motion?a/2:1);
  atlasShuttle.setAttribute('transform','translate('+pt.x+' '+pt.y+') rotate('+angle+')');
- setStyle(atlasShuttle,'opacity',motion?Math.min(1,Math.abs(p-[0,midAtlas,1][phase])*28):0);
+ setStyle(atlasShuttle,'opacity',motion?1:0);
  setStyle(atlasVisual,'--atlas-in',motion?ease(clamp((h*.93-bounds.top)/(h*.44))):1);
  if(phase!==atlasLast||motion!==atlasWasMotion){
    atlasCards.forEach((e,i)=>e.classList.toggle('is-active',i===phase&&motion));
@@ -138,7 +152,7 @@ function paintAtlas(){
  setStyle(note,'--support-in',motion?ease(clamp((h*.97-one('.support-intro').getBoundingClientRect().top)/(h*.45))):1);
 }
 
-function paint(now=performance.now()){raf=0;const h=window.innerHeight;startMotion(now,h);paintRoles();paintAtlas();const vis=(e:Element)=>clamp((h*.96-e.getBoundingClientRect().top)/(h*.6));const sr=scene.getBoundingClientRect();const pin=getComputedStyle(sticky).position==='sticky';const sc=soft('hero',reduced.matches?1:pin?clamp((67-sr.top)/(scene.offsetHeight-sticky.offsetHeight-55||1)):clamp((50-sr.top)/(scene.offsetHeight*.66)));
+function paint(now=performance.now()){raf=0;const h=window.innerHeight;startMotion(now,h);paintRoles();paintAtlas();const vis=(e:Element)=>clamp((h*.96-e.getBoundingClientRect().top)/(h*.6));const sr=scene.getBoundingClientRect();const sc=soft('hero',reduced.matches?1:clamp(((heroIsPinned?heroPin:nav.offsetHeight)-sr.top)/heroTravel));
 const compact=innerWidth<=600;const ease=easeMotion;const gate=reduced.matches?0:ease(soft('hero-out',clamp((h*.97-bridges[0].el.getBoundingClientRect().top)/(h*.50))));
 setStyle(scene,'--out-x',(compact?4:24)*gate+'px');setStyle(scene,'--out-y',-26*gate+'px');setStyle(scene,'--out-r',21*gate+'deg');setStyle(scene,'--out-s',1-.19*gate);setStyle(scene,'--out-o',1-.52*gate);setStyle(scene,'--hero-y',-25*gate+'px');
 for(const o of bridges){const g=reduced.matches?1:ease(soft(o,clamp((h*.89-o.el.getBoundingClientRect().top)/(h*.50))));if(g===o.progress)continue;o.progress=g;const tip=o.base.getPointAtLength(g*o.length), loc=o.base.getPointAtLength((.035+.93*g)*o.length);const pts=o.samples.slice(0,1+Math.floor(g*80));o.path.setAttribute('d','M '+pts.map(q=>q.x+' '+q.y).join(' L ')+' L '+tip.x+' '+tip.y);setStyle(o.el,'--seam',g);o.marker.style.left=(loc.x/10)+'%';o.marker.style.top=(loc.y/1.6)+'%';setStyle(o.el,'--label-y',(1-g)*11+'px');setStyle(o.el,'--label-o',.65+.35*g)}
@@ -147,7 +161,7 @@ const phase=sc<.27?'01 · Pickup stop':sc<.76?'02 · On the route':'03 · Campus
 if(phase!==previousPhase){previousPhase=phase;one('#phase').textContent=phase}
 hero.setProgress(sc);
 setStyle(scene,'--ride',sc); setStyle(root,'--page',clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-h)));
-const a=reduced.matches?1:vis(stack), c=soft('arrival',reduced.matches?1:clamp((h*.94-last.getBoundingClientRect().top)/(h*.58)));
+const a=reduced.matches?1:vis(roleTrack), c=soft('arrival',reduced.matches?1:clamp((h*.94-last.getBoundingClientRect().top)/(h*.58)));
 setStyle(stack,'--p',a);setStyle(roles,'--deck-y',((1-a)*(compact?19:46))+'px');setStyle(stack,'--ry',(-21+23*a)+'deg');setStyle(stack,'--rx',(15-15*a)+'deg');
 setStyle(last,'--arrive',ease(c));
 faqItems.forEach((el,i)=>{const n=reduced.matches?1:ease(clamp((h*(.95-(i%3)*.035)-el.getBoundingClientRect().top)/(h*.24)));setStyle(el,'--item-y',(1-n)*22+'px');setStyle(el,'--item-o',.70+.30*n)});
@@ -160,7 +174,7 @@ function updateMotion(){
   root.classList.toggle('reduce', reduced.matches);
   motionValues.clear();
   hero.updatePreference();
-  measureRoles();
+  measureLayout();
 }
 function onAnchor(event:MouseEvent){
   const anchor=(event.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
@@ -173,16 +187,22 @@ root.addEventListener('click',onAnchor);
 root.classList.add('anim');
 root.classList.toggle('reduce',reduced.matches);
 window.addEventListener('scroll',tick,{passive:true});
-window.addEventListener('resize',measureRoles,{passive:true});
+window.addEventListener('resize',measureLayout,{passive:true});
 systemMotion.addEventListener('change',updateMotion);
-measureRoles();
+const navSize=typeof ResizeObserver==='function'?new ResizeObserver(measureLayout):undefined;
+navSize?.observe(nav);
+document.fonts?.ready.then(()=>{if(!disposed)measureLayout()});
+let disposed=false;
+measureLayout();
 return ()=>{
+  disposed=true;
+  navSize?.disconnect();
   if(raf)cancelAnimationFrame(raf);
   prefSource.disconnect();
   hero.dispose();
   root.removeEventListener('click',onAnchor);
   window.removeEventListener('scroll',tick);
-  window.removeEventListener('resize',measureRoles);
+  window.removeEventListener('resize',measureLayout);
   systemMotion.removeEventListener('change',updateMotion);
   root.classList.remove('anim','reduce');
   bridges.forEach(({marker})=>marker.remove());
