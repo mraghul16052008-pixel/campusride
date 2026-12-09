@@ -12,13 +12,15 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
   renderer.setClearColor(0xf2f7ff, 0)
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.25
+  renderer.toneMappingExposure = 1.12
   const stage = new THREE.Scene()
   const camera = new THREE.OrthographicCamera(-5.5, 5.5, 4, -4, .1, 55)
-  stage.add(new THREE.HemisphereLight(0xf6fbff, 0x9caec8, 2.45))
-  const key = new THREE.DirectionalLight(0xffffff, 2.55)
+  stage.add(new THREE.HemisphereLight(0xf6fbff, 0xb5c7d8, 2.05))
+  const key = new THREE.DirectionalLight(0xffffff, 2.7)
   key.position.set(-3, 8, 6)
-  stage.add(key)
+  const fill = new THREE.DirectionalLight(0xd4e8ff, 1.20)
+  fill.position.set(4,4,-5)
+  stage.add(key,fill)
 
   const matte = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: .81 })
   const base = new THREE.Mesh(new RoundedBoxGeometry(10.35, .25, 4.8, 1, .12), matte(0xf0f5ff))
@@ -67,11 +69,21 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
   const roofMaterial = matte(0xfbfdff)
   const buildingMaterial = matte(0xdce9ff)
   for(const [x,z,w,h,d] of [[.28,-1.25,1.1,.47,.59],[1.52,-1.20,.88,.69,.71],[2.76,-1.26,1.22,1.00,.85]]) {
-    const block=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMaterial)
+    const block=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,1,.035),buildingMaterial)
     block.position.set(x,h*.5,z)
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(w+.07,.065,d+.07),roofMaterial)
+    const roof = new THREE.Mesh(new RoundedBoxGeometry(w+.07,.065,d+.07,1,.027),roofMaterial)
     roof.position.set(x,h+.035,z)
     stage.add(block,roof)
+    const bands = new THREE.BoxGeometry(w*.72,.058,.013)
+    const glass = matte(0x91adcc)
+    for(let y=.18;y<h-.08;y+=.19){
+      const windows = new THREE.Mesh(bands,glass)
+      windows.position.set(x,y,z+d*.5+.007)
+      stage.add(windows)
+    }
+    const step = new THREE.Mesh(new RoundedBoxGeometry(w+.13,.037,d+.17,1,.014),roofMaterial)
+    step.position.set(x,-.012,z)
+    stage.add(step)
   }
   const shelterMat=matte(0xabc6ef)
   const shelterRoof=new THREE.Mesh(new THREE.BoxGeometry(.75,.075,.40),shelterMat)
@@ -89,7 +101,7 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
   let shadowTexture: THREE.CanvasTexture | undefined
   if(ctx){
     const gradient=ctx.createRadialGradient(32,32,3,32,32,32)
-    gradient.addColorStop(0,'rgba(31,64,121,.27)')
+    gradient.addColorStop(0,'rgba(29,51,84,.39)')
     gradient.addColorStop(.53,'rgba(44,77,136,.14)')
     gradient.addColorStop(1,'rgba(44,77,136,0)')
     ctx.fillStyle=gradient;ctx.fillRect(0,0,64,64)
@@ -180,9 +192,13 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
         for(const m of Array.isArray(node.material)?node.material:[node.material])materials.add(m)
       })
       for(const geometry of geometries)geometry.dispose()
-      for(const material of materials)material.dispose()
-      shadowTexture?.dispose()
-      labelTextures.forEach(texture=>texture.dispose())
+      const textures = new Set<THREE.Texture>(labelTextures)
+      if(shadowTexture)textures.add(shadowTexture)
+      for(const material of materials){
+        if('map' in material && material.map instanceof THREE.Texture)textures.add(material.map)
+        material.dispose()
+      }
+      textures.forEach(texture=>texture.dispose())
       renderer.dispose()
       canvas.remove()
     },
