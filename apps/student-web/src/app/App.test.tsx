@@ -128,3 +128,15 @@ it.each([['Transport support','/support'],['Privacy','/privacy']])('opens the ac
   expect(router.state.location.pathname).toBe(path)
   expect(screen.getByRole('heading',{level:1})).toBeInTheDocument()
 })
+
+it('offers platform-specific browser shortcut instructions without a native download', async () => {
+  const user = userEvent.setup()
+  renderRoute('/')
+  const android = screen.getByText('Add a web shortcut on Android')
+  const iphone = screen.getByText('Add a web shortcut on iPhone')
+  expect(android.closest('details')).not.toHaveAttribute('open')
+  await user.click(android)
+  expect(android.closest('details')).toHaveAttribute('open')
+  expect(screen.getByRole('link', { name: 'Chrome shortcut guide' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/support.google.com\//))
+  expect(iphone.closest('details')).not.toHaveAttribute('open')
+})
