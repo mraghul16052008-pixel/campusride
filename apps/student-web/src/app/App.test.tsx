@@ -90,7 +90,7 @@ it.each([
   try {
     const user = userEvent.setup()
     renderRoute('/')
-    await user.click(screen.getByRole('link', { name: 'Create account' }))
+    await user.click(screen.getAllByRole('link', { name: 'Create account' })[0])
     expect(screen.getByRole('heading', { name: 'Create account' })).toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Account type'), role)
     await user.type(screen.getByLabelText('College invite'), 'invalid')
@@ -109,4 +109,22 @@ it.each([
       method: 'POST', body: JSON.stringify({ token, password: 'fictional passphrase' }),
     }))
   } finally { request.mockRestore() }
+})
+
+it('shows the exact account choices, a product example, and honest Android and iPhone availability', () => {
+  renderRoute('/')
+  const access = screen.getByRole('region', { name: 'Get access to CampusRide.' })
+  expect(access.querySelector('a[href="/create-account"]')).toHaveTextContent('Create account')
+  expect(access.querySelector('a[href="/support"]')).toHaveTextContent('Get account help')
+  expect(screen.getByRole('img', { name: /Student dashboard showing the next ride/i })).toBeInTheDocument()
+  const mobile = screen.getByRole('region', { name: 'CampusRide on your phone.' })
+  expect(mobile.querySelectorAll('.landing-platform-status')).toHaveLength(2)
+  expect(mobile.querySelector('a[href="#access"]')).toHaveTextContent('Use CampusRide in your browser')
+  expect(mobile.querySelector('a[href*="play.google.com"],a[href*="apps.apple.com"]')).toBeNull()
+})
+it.each([['Transport support','/support'],['Privacy','/privacy']])('opens the actual %s page from the footer',async (link,path)=>{
+  const router=renderRoute('/')
+  await userEvent.setup().click(screen.getByRole('link',{name:link}))
+  expect(router.state.location.pathname).toBe(path)
+  expect(screen.getByRole('heading',{level:1})).toBeInTheDocument()
 })
