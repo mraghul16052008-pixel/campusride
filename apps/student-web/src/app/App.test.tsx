@@ -140,3 +140,25 @@ it('offers platform-specific browser shortcut instructions without a native down
   expect(screen.getByRole('link', { name: 'Chrome shortcut guide' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/support.google.com\//))
   expect(iphone.closest('details')).not.toHaveAttribute('open')
 })
+
+it('keeps account access in the new shell and focuses the next screen heading', async () => {
+  const router = renderRoute('/login')
+  const user = userEvent.setup()
+  const navbar = screen.getByRole('banner')
+  await user.click(screen.getByRole('link', { name: 'Forgot password?' }))
+  expect(router.state.location.pathname).toBe('/forgot-password')
+  expect(screen.getByRole('heading', { name: 'Reset your password' })).toHaveFocus()
+  expect(screen.getByRole('banner')).toBe(navbar)
+  await user.click(screen.getByRole('link', { name: 'Back to sign in' }))
+  expect(screen.getByRole('heading', { name: 'Student sign in' })).toHaveFocus()
+})
+
+it('starts an Admin invitation with the correct account type and no additional sign-in roles', async () => {
+  const router = renderRoute('/staff/login')
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('link', { name: 'Create account' }))
+  expect(router.state.location.pathname).toBe('/create-account')
+  expect(screen.getByLabelText('Account type')).toHaveValue('admin')
+  expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/staff/login')
+  expect(screen.getByRole('heading', { name: 'Create account' })).toHaveFocus()
+})
