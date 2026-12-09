@@ -81,10 +81,10 @@ function RolesChapter() {
 <span>Parent</span>
 </li>
 <li>
-<span>Staff</span>
+<span>Driver</span>
 </li>
 <li>
-<span aria-label="Transport admin">Admin</span>
+<span>Admin</span>
 </li>
 </ol>
 <p className="role-scroll-hint" aria-hidden="true">
@@ -115,16 +115,16 @@ function RolesChapter() {
 </article>
 <article className="role-card" aria-labelledby="role-2">
 <div className="cardhead">
-<span id="role-2">Staff</span>
+<span id="role-2">Driver</span>
 <span>03 / 04</span>
 </div>
 <h3>Start with your assigned trip.</h3>
-<p>See the route and the roster for the trips you’re assigned to.</p>
+<p>Review the route, stops, and rider roster for your assigned trips.</p>
 <div className="cardtail" aria-hidden="true" />
 </article>
 <article className="role-card" aria-labelledby="role-3">
 <div className="cardhead">
-<span id="role-3">Transport admin</span>
+<span id="role-3">Admin</span>
 <span>04 / 04</span>
 </div>
 <h3>See the day’s trips.</h3>
@@ -329,7 +329,7 @@ function ArrivalChapter({ openSignIn }: { openSignIn: OpenSignIn }) {
 <button className="subbtn signin-entry" type="button" aria-haspopup="dialog" onClick={(event) => openSignIn(event.currentTarget)}>Sign in <span aria-hidden="true">↗</span></button>
 <Link className="subbtn" to="/login">Student sign in <span aria-hidden="true">↗</span>
 </Link>
-<Link className="subbtn staff-entry" to="/staff/login">Staff sign in <span aria-hidden="true">↗</span>
+<Link className="subbtn staff-entry" to="/staff/login">Admin sign in <span aria-hidden="true">↗</span>
 </Link>
 </div>
 </div>

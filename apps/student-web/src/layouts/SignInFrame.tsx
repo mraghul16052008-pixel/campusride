@@ -17,13 +17,13 @@ export function SignInFrame({
       </div>
 
       <section className="public-auth-card" aria-labelledby="sign-in-title">
-        <p className="public-kicker">{student ? 'Student portal' : 'Staff portal'}</p>
-        <h1 id="sign-in-title">{student ? 'Student sign in' : 'Staff sign in'}</h1>
+        <p className="public-kicker">{student ? 'Student portal' : 'Admin portal'}</p>
+        <h1 id="sign-in-title">{student ? 'Student sign in' : 'Admin sign in'}</h1>
         <p className="public-auth-intro">{description}</p>
         {children}
         <div className="public-auth-switch">
           <Link to={student ? '/staff/login' : '/login'}>
-            {student ? 'Staff sign in' : 'Student sign in'} <ArrowRight size={15} aria-hidden="true" />
+            {student ? 'Admin sign in' : 'Student sign in'} <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>
       </section>

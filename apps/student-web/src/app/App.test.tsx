@@ -20,12 +20,12 @@ it('shows both portals at the root without the old showcase or a health request'
     renderRoute('/')
     expect(screen.getByRole('heading', { level: 1, name: 'Know your campus ride.' })).toBeInTheDocument()
     expect(screen.getByRole('article', { name: 'Student' })).toBeInTheDocument()
-    expect(screen.getByRole('article', { name: 'Staff' })).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'Driver' })).toBeInTheDocument()
     expect(screen.getByRole('article', { name: 'Parent' })).toBeInTheDocument()
-    expect(screen.getByRole('article', { name: 'Transport admin' })).toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'Admin' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /parent|super admin/i })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Student sign in' })).toHaveAttribute('href', '/login')
-    expect(screen.getByRole('link', { name: 'Staff sign in' })).toHaveAttribute('href', '/staff/login')
+    expect(screen.getByRole('link', { name: 'Admin sign in' })).toHaveAttribute('href', '/staff/login')
     expect(screen.queryByText('Component showcase')).not.toBeInTheDocument()
     expect(screen.queryByText(/foundation preview/i)).not.toBeInTheDocument()
     expect(fetch).not.toHaveBeenCalled()
@@ -36,7 +36,7 @@ it('shows both portals at the root without the old showcase or a health request'
 
 it.each([
   ['Student sign in', '/login', 'Student sign in'],
-  ['Staff sign in', '/staff/login', 'Staff sign in'],
+  ['Admin sign in', '/staff/login', 'Admin sign in'],
 ])('opens the existing sign-in page from %s', async (link, path, heading) => {
   const router = renderRoute('/')
   await userEvent.setup().click(screen.getByRole('link', { name: link }))
@@ -53,7 +53,7 @@ it('shows the fallback and takes the visitor home', async () => {
   expect(screen.getByRole('link', { name: 'Student sign in' })).toBeInTheDocument()
 })
 
-it('offers only the two available sign-in routes from the landing chooser', async () => {
+it('lists the four roles and links only the available sign-in routes', async () => {
   // jsdom lacks the native modal API; focus behavior is exercised in a browser.
   const router = renderRoute('/')
   const dialog = document.querySelector('dialog')!
@@ -66,9 +66,13 @@ it('offers only the two available sign-in routes from the landing chooser', asyn
   expect(trigger).toHaveAttribute('aria-haspopup', 'dialog')
   await user.click(trigger)
   expect(screen.getByRole('dialog', { name: 'Sign in' })).toBe(dialog)
+  expect(dialog.querySelectorAll('.signin-option')).toHaveLength(4)
   expect(dialog.querySelectorAll('a')).toHaveLength(2)
+  expect(screen.getByText('Parent', { selector: 'dialog strong' })).toBeInTheDocument()
+  expect(screen.getByText('Driver', { selector: 'dialog strong' })).toBeInTheDocument()
+  expect(screen.getAllByText('Sign-in not available in this preview')).toHaveLength(2)
   const staff = dialog.querySelector('a[href="/staff/login"]')
-  expect(staff).toHaveAccessibleName('Staff & transport admins')
+  expect(staff).toHaveAccessibleName('Admin')
   await user.click(staff!)
   expect(router.state.location.pathname).toBe('/staff/login')
 })
