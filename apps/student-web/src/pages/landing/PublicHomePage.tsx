@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ArrowRight, BusFront, ChevronDown, Clock3, KeyRound, LifeBuoy, MapPin, Smartphone, TicketCheck } from 'lucide-react'
 import { startLandingMotion } from './landingMotion'
 import heroPoster from './shuttle-start.svg'
 import nextRidePreview from './student-next-ride-preview.svg'
@@ -304,14 +305,22 @@ function JourneyChapter() {
 </li>
 </ol>
 </div>
-<figure className="landing-product">
+<figure className="landing-product" data-chapter-enter>
 <figcaption>
 <p className="kicker">Inside CampusRide</p>
 <h3>See your next ride at a glance.</h3>
-<p>The Student dashboard puts your planned pickup time, assigned stop, and bus in one place.</p>
-<span className="landing-example">Student dashboard · Example data</span>
+<p>Before you leave, check the details that matter on your Student dashboard.</p>
+<ul className="landing-ride-cues">
+<li><Clock3 aria-hidden="true" /> When to be at your stop</li>
+<li><MapPin aria-hidden="true" /> Where to wait</li>
+<li><BusFront aria-hidden="true" /> Which bus to look for</li>
+</ul>
 </figcaption>
-<div className="landing-product-shot">
+<div className="landing-product-shot" data-chapter-enter="detail">
+<div className="landing-shot-caption">
+<span><span className="landing-shot-icon"><BusFront aria-hidden="true" /></span> Student dashboard</span>
+<span className="landing-example">Example data</span>
+</div>
 <img src={nextRidePreview} width={684} height={378} loading="lazy" decoding="async" alt="Example Student dashboard showing the next ride: West Loop, Bus 04, planned pickup at Library gate at 08:20." />
 </div>
 </figure>
@@ -336,6 +345,7 @@ function SupportChapter() {
 <div>
 <strong>Need help with your account or route?</strong>
 <p>Start with your college transport office.</p>
+<Link className="landing-inline-link" to="/support">Find transport help <ArrowRight size={15} aria-hidden="true" /></Link>
 </div>
 </div>
 </div>
@@ -359,12 +369,14 @@ function ArrivalChapter({ openSignIn }: { openSignIn: OpenSignIn }) {
 <h2 id="arrival-title">Get access to CampusRide.</h2>
 <p>Your college transport office issues CampusRide invites.</p>
 <div id="portals" className="landing-access-options">
-<div className="landing-access-option">
-<div><h3>Already have an account?</h3><p>Choose your CampusRide role.</p></div>
+<div className="landing-access-option" data-chapter-enter>
+<span className="landing-action-icon"><KeyRound aria-hidden="true" /></span>
+<div><h3>Already have an account?</h3><p>Pick your role to sign in.</p></div>
 <button className="subbtn signin-entry" type="button" aria-haspopup="dialog" onClick={(event) => openSignIn(event.currentTarget)}>Sign in</button>
 </div>
-<div className="landing-access-option">
-<div><h3>Have a college invite?</h3><p>Use it to set up your account.</p></div>
+<div className="landing-access-option" data-chapter-enter="detail">
+<span className="landing-action-icon"><TicketCheck aria-hidden="true" /></span>
+<div><h3>Have a college invite?</h3><p>Set up your account with it.</p></div>
 <Link className="subbtn" to="/create-account">Create account</Link>
 </div>
 </div>
@@ -372,7 +384,7 @@ function ArrivalChapter({ openSignIn }: { openSignIn: OpenSignIn }) {
 <Link to="/login">Student sign in</Link>
 <Link to="/staff/login">Admin sign in</Link>
 </div>
-<p className="landing-access-help">No invite? Ask your college transport office. <Link to="/support">Get account help</Link></p>
+<p className="landing-access-help"><LifeBuoy size={17} aria-hidden="true" /><span>No invite? Ask your college transport office. <Link to="/support">Get account help</Link></span></p>
 </div>
 <div className="arrival-art" aria-hidden="true">
 <div className="arrival-pass">
@@ -398,27 +410,36 @@ function ArrivalChapter({ openSignIn }: { openSignIn: OpenSignIn }) {
 }
 
 const mobilePlatforms = [
-  { name: 'Android', store: 'Google Play' },
-  { name: 'iPhone', store: 'App Store' },
+  { name: 'Android', store: 'Google Play', browser: 'Chrome', steps: ['Open the Chrome menu.', 'Under “Install and create shortcut,” choose “Create shortcut.”', 'Tap Add.'], guide: 'https://support.google.com/chrome/answer/15085120?co=GENIE.Platform%3DAndroid&hl=en-li' },
+  { name: 'iPhone', store: 'App Store', browser: 'Safari', steps: ['Open Share in Safari.', 'Choose “Add to Home Screen.”', 'Tap Add.'], guide: 'https://support.apple.com/guide/iphone/bookmark-a-website-iph42ab2f3a7/ios' },
 ]
 
 function MobileChapter() {
   return (
     <section id="mobile" className="wrap landing-mobile" aria-labelledby="mobile-title">
-      <div className="landing-mobile-copy">
+      <div className="landing-mobile-copy" data-chapter-enter>
         <p className="kicker">Mobile app</p>
         <h2 id="mobile-title">CampusRide on your phone.</h2>
-        <p>Native app downloads aren’t available yet. For now, open CampusRide in your phone’s browser.</p>
-        <a className="subbtn" href="#access">Use CampusRide in your browser</a>
+        <p>Open CampusRide in your browser today. The native Android and iPhone apps haven’t been released.</p>
+        <a className="subbtn" href="#access">Use CampusRide in your browser <ArrowRight size={16} aria-hidden="true" /></a>
+        <p className="landing-mobile-note">You can add a Home Screen shortcut without downloading a native app.</p>
       </div>
-      <ul className="landing-platforms" aria-label="Mobile app availability">
-        {mobilePlatforms.map(({ name, store }) => (
+      <ul className="landing-platforms" aria-label="Mobile app availability" data-chapter-enter="detail">
+        {mobilePlatforms.map(({ name, store, browser, steps, guide }) => (
           <li key={name}>
-            <span className="landing-platform-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10 5.5h4m-3.2 13h2.4"/></svg>
-            </span>
-            <div><h3>{name}</h3><p>{store}</p></div>
-            <span className="landing-platform-status">Not released</span>
+            <div className="landing-platform-head">
+              <span className="landing-platform-icon"><Smartphone aria-hidden="true" /></span>
+              <div><h3>{name}</h3><p>{store}</p></div>
+              <span className="landing-platform-status">Not released</span>
+            </div>
+            <details className="landing-shortcut">
+              <summary><span>Add a web shortcut on {name}</span><ChevronDown size={16} aria-hidden="true" /></summary>
+              <div className="landing-shortcut-body">
+                <p>First, open this site in {browser} on your phone.</p>
+                <ol>{steps.map(step => <li key={step}>{step}</li>)}</ol>
+                <a href={guide} className="landing-inline-link">{browser} shortcut guide <ArrowRight size={14} aria-hidden="true" /></a>
+              </div>
+            </details>
           </li>
         ))}
       </ul>
@@ -441,6 +462,19 @@ export function PublicHomePage() {
     opener.current = null
   }
   useEffect(() => root.current ? startLandingMotion(root.current) : undefined, [])
+  useEffect(() => {
+    if (!root.current || typeof IntersectionObserver !== 'function') return
+    const observer = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) {
+          target.setAttribute('data-chapter-entered', '')
+          observer.unobserve(target)
+        }
+      }
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' })
+    root.current.querySelectorAll('[data-chapter-enter]').forEach(element => observer.observe(element))
+    return () => observer.disconnect()
+  }, [])
   return (
     <div id="top" className="cr-landing min-h-screen" ref={root}>
       <a className="skip" href="#main-content">Skip to main content</a>
@@ -503,7 +537,7 @@ export function PublicHomePage() {
 <MobileChapter />
 <footer className="wrap foot flex flex-wrap items-center">
 <a href="#top">CampusRide</a>
-<span>Campus transport</span>
+<span className="landing-footer-tagline">Campus transport, from pickup to campus.</span>
 <nav aria-label="Footer" className="landing-footer-links"><Link to="/support">Transport support</Link><Link to="/privacy">Privacy</Link><a href="#mobile">Mobile app</a></nav>
 </footer>
 </main>

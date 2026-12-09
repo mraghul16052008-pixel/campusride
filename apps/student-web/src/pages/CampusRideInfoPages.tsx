@@ -1,41 +1,52 @@
 import type { ReactNode } from 'react'
-import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft, BusFront, ChevronRight, CircleHelp, KeyRound, LockKeyhole, MapPin, ShieldCheck, Ticket, UsersRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Card } from '../shared/ui/Card'
+import './CampusRideInfoPages.css'
 
-function InfoPage({ title, description, children }: {
+function InfoPage({ title, description, eyebrow, icon, children, next }: {
   title: string
   description: string
+  eyebrow: string
+  icon: ReactNode
   children: ReactNode
+  next: ReactNode
 }) {
   return (
-    <div>
-      <Link to="/" className="inline-flex min-h-11 items-center gap-2 rounded-button text-sm font-semibold text-brand hover:underline">
+    <div className="cr-info-page">
+      <Link to="/" className="cr-info-back inline-flex min-h-11 items-center gap-2 rounded-button text-sm font-semibold text-brand">
         <ArrowLeft size={16} aria-hidden="true" />
         Back to CampusRide
       </Link>
-      <header className="mb-8 mt-5">
-        <p className="text-xs font-semibold uppercase tracking-widest text-muted">CampusRide</p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
-        <p className="mt-4 max-w-prose leading-7 text-muted">{description}</p>
+      <header className="cr-info-header mb-6 mt-3 rounded-[28px] border border-line px-5 py-6 sm:px-7 sm:py-8">
+        <div className="cr-info-icon grid size-11 place-items-center rounded-[14px] text-brand">{icon}</div>
+        <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.17em] text-muted">{eyebrow}</p>
+        <h1 className="mt-1 text-4xl font-semibold leading-[1.1] tracking-[-0.055em] sm:text-5xl">{title}</h1>
+        <p className="mt-3 max-w-prose text-sm leading-6 text-muted sm:text-base sm:leading-7">{description}</p>
       </header>
-      <div className="space-y-4">{children}</div>
+      <div className="cr-info-stack grid gap-3">{children}</div>
+      <div className="mt-4 border-t border-line px-1 pt-2 text-sm">{next}</div>
     </div>
   )
 }
 
-function InfoCard({ title, children }: { title: string; children: ReactNode }) {
+function InfoCard({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
   return (
-    <Card className="px-5 py-5 sm:px-7">
-      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-      <div className="mt-2 space-y-2 text-sm leading-6 text-muted">{children}</div>
+    <Card className="cr-info-card rounded-[22px] px-4 py-5 sm:px-6">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3">
+        <div className="cr-info-icon grid size-9 place-items-center rounded-xl text-brand">{icon}</div>
+        <div>
+          <h2 className="pt-1 text-[1.06rem] font-semibold tracking-tight">{title}</h2>
+          <div className="mt-1 space-y-2 text-sm leading-6 text-muted">{children}</div>
+        </div>
+      </div>
     </Card>
   )
 }
 
 function InfoLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <Link to={to} className="flex min-h-11 items-center justify-between gap-3 rounded-button font-semibold text-brand hover:underline">
+    <Link to={to} className="cr-info-link flex min-h-11 items-center justify-between gap-3 rounded-xl py-2 font-semibold text-brand">
       <span>{children}</span>
       <ChevronRight size={16} className="shrink-0" aria-hidden="true" />
     </Link>
@@ -44,41 +55,61 @@ function InfoLink({ to, children }: { to: string; children: ReactNode }) {
 
 export function CampusRideSupportPage() {
   return (
-    <InfoPage title="Transport support" description="Find the right next step for your route, account, or college invite.">
-      <InfoCard title="Contact your college transport office">
-        <p>For pickup times, bus assignments, or a missing invite, use the contact details in your college portal or student handbook. For an issue with your route, have your route or stop name handy.</p>
-        <p>Use fictional details only in this design preview. Never share your password or invite code when asking for help.</p>
-      </InfoCard>
-      <InfoCard title="Have a college invite?">
-        <p>Student and Admin accounts use college-issued invites. If your invite is missing or expired, ask the transport office for a new one. Parent and Driver account setup is not available in this preview.</p>
+    <InfoPage
+      title="Transport support"
+      eyebrow="CampusRide Help"
+      description="Find help with your account, college invite, or campus ride."
+      icon={<CircleHelp size={22} aria-hidden="true" />}
+      next={<InfoLink to="/privacy">Read the preview privacy notice</InfoLink>}
+    >
+      <InfoCard title="Set up your account" icon={<Ticket size={18} aria-hidden="true" />}>
+        <p>Student and Admin accounts use college-issued invites. If your invite is missing or expired, ask your transport office for a new one.</p>
         <InfoLink to="/create-account">Create account with an invite</InfoLink>
       </InfoCard>
-      <InfoCard title="Forgot your password?">
-        <p>Choose the recovery page for your account. If you cannot recover access, contact your college transport office.</p>
+      <InfoCard title="Reset your password" icon={<KeyRound size={18} aria-hidden="true" />}>
+        <p>Choose the recovery page for your account.</p>
         <ul className="divide-y divide-line">
           <li><InfoLink to="/forgot-password">Recover a Student account</InfoLink></li>
           <li><InfoLink to="/staff/forgot-password">Recover an Admin account</InfoLink></li>
         </ul>
       </InfoCard>
-      <InfoLink to="/privacy">Read the preview privacy notice</InfoLink>
+      <InfoCard title="Get help with your ride" icon={<BusFront size={18} aria-hidden="true" />}>
+        <p>For pickup times, bus assignments, or route changes, look up your transport office in your college portal or student handbook. Have your route or stop name handy.</p>
+      </InfoCard>
+      <aside className="cr-info-preview rounded-2xl border border-line px-4 py-3 text-sm leading-6 text-muted" aria-label="Preview limits">
+        <strong className="block font-semibold text-ink">Using the design preview?</strong>
+        Parent and Driver setup isn’t available here. Use fictional details only, and never share your password or invite code when asking for help.
+      </aside>
     </InfoPage>
   )
 }
 
 export function CampusRidePrivacyPage() {
   return (
-    <InfoPage title="Preview privacy notice" description="This notice describes the design preview, not the privacy policy for a live college rollout.">
-      <InfoCard title="This map is not live">
-        <p>The public route is an illustration. Its shuttle animation does not show a real bus or a passenger’s location. Any example account or ride information shown here is fictional.</p>
+    <InfoPage
+      title="Preview privacy notice"
+      eyebrow="CampusRide Privacy"
+      description="What this design preview shows, what to keep out of it, and how live tracking would work."
+      icon={<ShieldCheck size={22} aria-hidden="true" />}
+      next={<InfoLink to="/support">Find transport support</InfoLink>}
+    >
+      <InfoCard title="The map is an illustration" icon={<MapPin size={18} aria-hidden="true" />}>
+        <p>The shuttle animation doesn’t show a real bus or a passenger’s location. Any example account or ride information shown here is fictional.</p>
       </InfoCard>
-      <InfoCard title="Use test information only">
-        <p>Do not enter real names, college credentials, invite codes, or student records in this design preview.</p>
+      <InfoCard title="Keep real information out" icon={<LockKeyhole size={18} aria-hidden="true" />}>
+        <p>Don’t enter real names, college credentials, invite codes, or student records in this design preview.</p>
       </InfoCard>
-      <InfoCard title="How live tracking is intended to work">
-        <p>If enabled for a college, vehicle GPS would show where an assigned bus is, not track a student’s phone. The goal is for Students and linked Parents to see the relevant ride, Drivers to see their assigned trips, and Admins to see transport information for their college.</p>
-        <p>These are planned access rules. The landing-page map is not connected to live tracking.</p>
+      <InfoCard title="What’s planned for live tracking" icon={<UsersRound size={18} aria-hidden="true" />}>
+        <p>If a college enables vehicle GPS, it would show the assigned bus’s location, not track a student’s phone. The planned access is:</p>
+        <ul className="ml-4 list-disc space-y-1 marker:text-brand">
+          <li><strong className="font-semibold text-ink">Students and linked Parents:</strong> the relevant ride.</li>
+          <li><strong className="font-semibold text-ink">Drivers:</strong> their assigned trips.</li>
+          <li><strong className="font-semibold text-ink">Admins:</strong> their college’s transport information.</li>
+        </ul>
       </InfoCard>
-      <InfoLink to="/support">Find transport support</InfoLink>
+      <aside className="cr-info-preview rounded-2xl border border-line px-4 py-3 text-sm leading-6 text-muted" aria-label="Notice scope">
+        This notice covers the design preview. It isn’t a privacy policy for a live college rollout.
+      </aside>
     </InfoPage>
   )
 }

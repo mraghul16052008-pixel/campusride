@@ -252,3 +252,72 @@ html:has(.signin-sheet[open]){overflow:hidden}
  .cr-landing .landing-platform-icon{width:36px;height:36px}
  .cr-landing .landing-platform-icon svg{width:20px;height:20px}
 }
+
+/* Launch details: make useful information feel like part of the original story. */
+.cr-landing .landing-product{
+ background:radial-gradient(ellipse at 86% 23%,#e8f2ff,transparent 65%),linear-gradient(135deg,#fcfdff,#f2f6fc);
+ border-color:#dbe6f4
+}
+.cr-landing .landing-ride-cues{
+ display:grid;gap:9px;list-style:none;margin:1.15rem 0 0;padding:0;color:#304764;font-size:.87rem;font-weight:635
+}
+.cr-landing .landing-ride-cues li{display:flex;align-items:center;gap:10px}
+.cr-landing .landing-ride-cues svg{width:19px;height:19px;color:#075daf;flex:none}
+.cr-landing .landing-product-shot{padding:9px 9px 10px;border-radius:25px;box-shadow:0 13px 34px #2b528821}
+.cr-landing .landing-shot-caption{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 8px;
+ padding:4px 3px 9px;color:#304761;font-size:clamp(.70rem,1.25vw,.92rem);font-weight:680
+}
+.cr-landing .landing-shot-caption>span:first-child{display:flex;align-items:center;gap:6px}
+.cr-landing .landing-shot-icon,.cr-landing .landing-action-icon{
+ display:inline-grid;place-items:center;color:#075daf;background:#eaf3ff;border-radius:10px;flex:none
+}
+.cr-landing .landing-shot-icon{width:26px;height:26px}
+.cr-landing .landing-shot-icon svg{width:16px;height:16px}
+.cr-landing .landing-shot-caption .landing-example{padding:3px 8px;font-size:.67rem}
+.cr-landing .landing-product-shot img{background:#f7faff}
+.cr-landing .landing-access-option{justify-content:flex-start;gap:8px 10px}
+.cr-landing .landing-action-icon{width:32px;height:32px}
+.cr-landing .landing-action-icon svg{width:18px;height:18px}
+.cr-landing #access .landing-access-help{
+ display:flex;align-items:flex-start;gap:8px;padding-top:10px;border-top:1px solid #d7e2f0;line-height:1.5
+}
+.cr-landing .landing-access-help svg{flex:none;color:#075daf;margin-top:2px}
+.cr-landing .landing-inline-link{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:680;color:#075daf;text-decoration:underline;text-underline-offset:3px}
+.cr-landing .support-note .landing-inline-link{margin-top:5px}
+.cr-landing .landing-mobile .subbtn{box-shadow:0 6px 15px #1e64a914}
+.cr-landing .landing-mobile-copy>p.landing-mobile-note{font-size:.82rem;color:#50647d;margin-top:11px}
+.cr-landing .landing-platforms{border-radius:25px;background:linear-gradient(145deg,#fff,#f6f9fd);box-shadow:0 12px 32px #214a7510}
+.cr-landing .landing-platforms>li{display:block;padding:0}
+.cr-landing .landing-platforms>li+li{border-top:1px solid #e0e8f2}
+.cr-landing .landing-platform-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:11px;align-items:center;padding:14px 15px 8px}
+.cr-landing .landing-shortcut{margin:0 15px 12px 68px;color:#455b75;font-size:.82rem}
+.cr-landing .landing-shortcut summary{display:flex;align-items:center;gap:6px;width:fit-content;min-height:34px;color:#075daf;font-weight:665;cursor:pointer;list-style:none;border-radius:5px}
+.cr-landing .landing-shortcut summary::-webkit-details-marker{display:none}
+.cr-landing .landing-shortcut summary:focus-visible{outline:2px solid #0065ce;outline-offset:3px}
+.cr-landing .landing-shortcut[open] summary svg{transform:rotate(180deg)}
+.cr-landing .landing-shortcut-body{padding:6px 0 4px}
+.cr-landing .landing-shortcut-body ol{list-style:decimal;margin:.35rem 0 .5rem;padding-left:1.15rem}
+.cr-landing .landing-shortcut-body li{display:list-item;padding:0;line-height:1.55}
+.cr-landing .landing-shortcut-body li+li{border:0}
+.cr-landing .landing-footer-tagline{font-size:.76rem;color:#58677b}
+@keyframes cr-chapter-in{from{opacity:.72;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
+@keyframes cr-shortcut-in{from{opacity:.65;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-reduce-motion]) .cr-landing [data-chapter-entered]{animation:cr-chapter-in 510ms cubic-bezier(.22,1,.36,1) both}
+ html:not([data-reduce-motion]) .cr-landing [data-chapter-enter="detail"][data-chapter-entered]{animation-delay:90ms}
+ html:not([data-reduce-motion]) .cr-landing .landing-shortcut[open] .landing-shortcut-body{animation:cr-shortcut-in 220ms ease both}
+ html:not([data-reduce-motion]) .cr-landing .landing-shortcut summary svg,
+ html:not([data-reduce-motion]) .cr-landing .landing-mobile .subbtn,
+ html:not([data-reduce-motion]) .cr-landing .landing-access-option .subbtn{transition:transform 180ms ease,background-color 180ms ease}
+ html:not([data-reduce-motion]) .cr-landing .landing-mobile .subbtn:active,
+ html:not([data-reduce-motion]) .cr-landing .landing-access-option .subbtn:active{transform:scale(.97)}
+}
+@media(max-width:690px){
+ .cr-landing .landing-platform-head{padding-inline:12px;gap:8px}
+ .cr-landing .landing-shortcut{margin-inline:56px 12px}
+}
+@media(max-width:370px){
+ .cr-landing .landing-access-option{gap:6px 8px}
+ .cr-landing .landing-action-icon{display:none}
+}
