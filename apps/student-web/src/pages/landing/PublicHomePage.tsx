@@ -159,73 +159,93 @@ function JourneyChapter() {
 </div>
 <svg viewBox="0 0 680 380" aria-hidden="true" className="atlas-svg">
 <defs>
-<pattern id="atlas-grid" width="37" height="25" patternUnits="userSpaceOnUse" patternTransform="skewX(-33)">
-<path d="M0 0H37M0 0V25" fill="none" stroke="#cbdcf4" />
-</pattern>
-<linearGradient id="atlas-ground" x2="0" y2="1">
-<stop stopColor="#eaf3ff" />
-<stop offset="1" stopColor="#dce9ff" />
+<linearGradient id="atlas-land" x2="0" y2="1">
+<stop stopColor="#f6f5ef" />
+<stop offset="1" stopColor="#eeeee7" />
 </linearGradient>
+<linearGradient id="atlas-water" x1="0" x2="1" y1="0" y2="1">
+<stop stopColor="#dceef4" />
+<stop offset="1" stopColor="#cde6ee" />
+</linearGradient>
+<g id="atlas-streets" fill="none" strokeLinecap="round" strokeLinejoin="round">
+<path d="M-34 250H201Q227 250 250 233L335 174Q358 158 381 158H456Q476 158 493 145L589 73Q615 53 640 53H710" />
+<path d="M-20 83H169Q191 83 208 68L297-9M169 83Q190 83 201 96L255 158" />
+<path d="M-20 165H123Q155 165 177 148L239 105Q253 95 272 95H400Q416 95 430 83L531-6" />
+<path d="M117-19V78Q117 91 111 105L57 222Q52 233 52 249V409" />
+<path d="M302-22V54Q302 78 313 94L362 164" />
+<path d="M391 158L444 220Q455 233 473 233H705" />
+<path d="M464 231V309Q464 341 491 353L567 395" />
+<path d="M225 250V313Q225 334 208 345L152 394" />
+<path d="M52 307H145Q165 307 174 319L201 351" />
+<path d="M225 308H306Q326 308 343 292L420 221Q431 210 448 210H546Q558 210 565 199L635 53" />
+<path d="M630 232L655 301Q661 321 683 329L713 338" />
+</g>
+<filter id="atlas-pill-shadow" x="-.2" y="-.5" width="1.4" height="2">
+<feDropShadow dx="0" dy="1.5" stdDeviation="2.5" floodColor="#32425c" floodOpacity=".13" />
+</filter>
 </defs>
-<path d="M28 241 433 29 652 142 241 363Z" fill="url(#atlas-ground)" stroke="#c6d9f6" />
-<path d="M28 241 433 29 652 142 241 363Z" fill="url(#atlas-grid)" opacity=".83" />
-<g>
-<path d="M86 176l82 -37 55 18.5 -82 37z" fill="#f9fcff" />
-<path d="M86 176l55 18.5 0 22 -55 -18.5z" fill="#b9cce9" />
-<path d="M141 194.5l82 -37 0 22 -82 37z" fill="#d6e3f5" />
+<path d="M0 0H680V380H0Z" fill="url(#atlas-land)" />
+{/* Campus lawns and water sit below the complete street network. */}
+<g fill="#e0e9d9" stroke="#d7e3d0">
+<path d="M7 12h90v55H7zM176 97l-49 12-22 44h30l54-38zM67 270h91v21H67z" />
+<path d="M94 323h53q15 0 23 14l17 24-18 19H70v-38q0-19 24-19z" fill="#d9e7d4" />
+<path d="M265 208l58-40-22-32h-46l-33 32v34z" />
+<path d="M358 301l62-56 23 10v47q0 12-13 18l-58 18z" fill="#e4ebd9" />
+<path d="M480 253h137l22 47-42 16-45-9-43 7-29-16z" fill="#dce8d9" />
+<path d="M559 109l39-32 21-7-50 100-25-13z" fill="#e3e9d7" />
+<path d="M591 12h88v29h-86l-32 10zM408 51l20-45h69l-40 45z" />
 </g>
-<g>
-<path d="M151 142l87 -39 43 19.5 -87 39z" fill="#fff" />
-<path d="M151 142l43 19.5 0 31 -43 -19.5z" fill="#b9cce9" />
-<path d="M194 161.5l87 -39 0 31 -87 39z" fill="#d6e3f5" />
+<path d="M679 307q-25 11-53 20-35 11-66 5-42-9-72 8-32 19-56 18-20-1-44-8-33-7-63 30h355z" fill="#d9e9da" />
+<path d="M681 326q-29 13-59 20-32 8-62 1-35-8-65 10-28 16-54 15-24-1-49-7-20-5-40 15h329z" fill="url(#atlas-water)" />
+<path d="M418 367q-34-6-52 5m202-19q46 11 110-19" fill="none" stroke="#e5f4f6" strokeWidth="1.5" />
+{/* Layered strokes give streets a quiet casing, not a 3D block grid. */}
+<use href="#atlas-streets" stroke="#e1ded3" strokeWidth="11" />
+<use href="#atlas-streets" stroke="#fffdf8" strokeWidth="8" />
+<g fill="none" stroke="#f8fbf4" strokeWidth="1.9" strokeLinecap="round" opacity=".95">
+<path d="M77 349q22-16 47 5t40-5M106 340v27M267 157l43 36M382 325l46-47M489 274q50-10 115-7M518 301q38-22 97-4M562 133l38-37M17 47l68-18" />
 </g>
-<g>
-<path d="M248 117l78 -35 51 17.5 -78 35z" fill="#f9fcff" />
-<path d="M248 117l51 17.5 0 37 -51 -17.5z" fill="#b9cce9" />
-<path d="M299 134.5l78 -35 0 37 -78 35z" fill="#d6e3f5" />
+{/* Low-contrast footprints distinguish landmarks without competing with the route. */}
+<g fill="#fdfcf7" stroke="#dfded5" strokeWidth="1.4" strokeLinejoin="round">
+<path d="M17 102h35v20h-35zM58 99h28v24H58zM10 134h35v17H10zM48 178h20l-10 24H38zM76 183h23l-11 26H67zM90 219h25v14H90z" />
+<path d="M132 23h31v21h-31zM170 22h28v20h-28zM139 52h22v15h-22zM239 45l19-14 15 20-19 14zM269 21l20-16 9 12-21 19zM332 22h47v18h-47zM333 47h28v22h-28zM371 48h28v20h-28z" />
+<path d="M112 185h35v19h-35zM152 183h39v17h-39zM121 215h53v17h-53zM179 212h20v23h-20zM194 164l22-18 10 13-23 18zM144 263h26v16h-26zM178 266h27v22h-27z" />
+<path d="M270 111h28v17h-28zM340 114h22v18h-22zM366 104h39v18h-39zM383 125h47v16h-47zM444 113l28-20 12 15-28 22z" />
+<path d="M524 48l27-20 20 27-20 15-8-11-8 6zM533 81l-14 11-11-13 14-11zM584 65l19-14 10 12-20 14z" />
+<path d="M250 269h45v21h-45zM303 261h24v19h-24zM265 321h51v22h-51zM337 312l22-13 11 15-22 16zM359 248l24-23 14 14-25 22zM306 230l23-17 12 15-23 17z" />
+<path d="M491 171h33v18h-33zM518 194h25v12h-25zM581 181h41v23h-41zM634 175h29v18h-29zM602 136l13-25 19 9-13 25zM635 108h34v24h-34z" />
+<path d="M491 216h31v10h-31zM579 214h25v13h-25zM614 211h39v16h-39zM651 252h22v29h-12z" />
+<path d="M246 344h30v21h-30zM295 352h24v14h-24zM8 269h25v18H8zM16 316h22v25H16zM7 349h30v22H7z" />
 </g>
-<g>
-<path d="M283 88l46 -21 31 10.5 -46 21z" fill="#fff" />
-<path d="M283 88l31 10.5 0 23 -31 -10.5z" fill="#b9cce9" />
-<path d="M314 98.5l46 -21 0 23 -46 21z" fill="#d6e3f5" />
+<g fill="#a8c4a8" opacity=".67">
+<circle cx="22" cy="31" r="4" /><circle cx="32" cy="28" r="3" /><circle cx="72" cy="42" r="4" />
+<circle cx="94" cy="338" r="4" /><circle cx="144" cy="358" r="5" /><circle cx="155" cy="353" r="3" />
+<circle cx="254" cy="178" r="4" /><circle cx="282" cy="165" r="4" /><circle cx="297" cy="172" r="3" />
+<circle cx="413" cy="294" r="5" /><circle cx="424" cy="287" r="3" /><circle cx="431" cy="311" r="4" />
+<circle cx="493" cy="286" r="4" /><circle cx="507" cy="289" r="3" /><circle cx="601" cy="281" r="5" />
+<circle cx="609" cy="286" r="3" /><circle cx="562" cy="302" r="3" /><circle cx="545" cy="311" r="4" />
+<circle cx="577" cy="131" r="3" /><circle cx="589" cy="109" r="4" /><circle cx="633" cy="20" r="4" />
 </g>
-<g>
-<path d="M437 78l55 -25 44 12.5 -55 25z" fill="#fff" />
-<path d="M437 78l44 12.5 0 38 -44 -12.5z" fill="#b9cce9" />
-<path d="M481 90.5l55 -25 0 38 -55 25z" fill="#d6e3f5" />
+<g fill="#637869" fontFamily="system-ui, sans-serif" fontSize="10" fontWeight="620" letterSpacing=".9" textAnchor="middle">
+<text x="119" y="374">SPORTS FIELD</text>
+<text x="542" y="290">CAMPUS GREEN</text>
 </g>
-<g>
-<path d="M504 56l54 -24 54 12.0 -54 24z" fill="#fafdff" />
-<path d="M504 56l54 12.0 0 36 -54 -12.0z" fill="#b9cce9" />
-<path d="M558 68.0l54 -24 0 36 -54 24z" fill="#d6e3f5" />
+<g fill="#8a999d" fontFamily="system-ui, sans-serif" fontSize="9" fontWeight="600" textAnchor="middle" letterSpacing=".65">
+<text x="105" y="90">GARDEN ROAD</text>
+<text x="486" y="241">COLLEGE AVENUE</text>
 </g>
-<g>
-<path d="M318 268l113 -50 60 25.0 -113 50z" fill="#f9fcff" />
-<path d="M318 268l60 25.0 0 23 -60 -25.0z" fill="#b9cce9" />
-<path d="M378 293.0l113 -50 0 23 -113 50z" fill="#d6e3f5" />
+<path d="M113 249H201Q227 249 250 233L335 174Q358 158 381 158H456Q476 158 493 145L572 86" fill="none" stroke="#fff" strokeWidth="14" strokeLinecap="round" />
+<path d="M113 249H201Q227 249 250 233L335 174Q358 158 381 158H456Q476 158 493 145L572 86" fill="none" stroke="#9cbcf4" strokeWidth="9" strokeLinecap="round" />
+<path d="M113 249H201Q227 249 250 233L335 174Q358 158 381 158H456Q476 158 493 145L572 86" fill="none" stroke="#1765dd" strokeWidth="6" strokeLinecap="round" id="atlas-route" pathLength="1" strokeDasharray="1" />
+<g fill="#fffffc" stroke="#dfe2db" filter="url(#atlas-pill-shadow)">
+<rect x="70" y="268" width="87" height="24" rx="12" />
+<rect x="277" y="191" width="116" height="24" rx="12" />
+<rect x="536" y="99" width="100" height="24" rx="12" />
 </g>
-<g>
-<path d="M445 272l75 -34 55 17.0 -75 34z" fill="#fff" />
-<path d="M445 272l55 17.0 0 38 -55 -17.0z" fill="#b9cce9" />
-<path d="M500 289.0l75 -34 0 38 -75 34z" fill="#d6e3f5" />
+<g fill="#344359" fontFamily="system-ui, sans-serif" fontSize="12" fontWeight="650" textAnchor="middle">
+<text x="113.5" y="284">West gate</text>
+<text x="335" y="207">Student centre</text>
+<text x="586" y="115">Main campus</text>
 </g>
-<g>
-<path d="M513 222l76 -34 58 17.0 -76 34z" fill="#fafcff" />
-<path d="M513 222l58 17.0 0 30 -58 -17.0z" fill="#b9cce9" />
-<path d="M571 239.0l76 -34 0 30 -76 34z" fill="#d6e3f5" />
-</g>
-<g>
-<path d="M557 183l59 -27 49 13.5 -59 27z" fill="#f7fbff" />
-<path d="M557 183l49 13.5 0 24 -49 -13.5z" fill="#b9cce9" />
-<path d="M606 196.5l59 -27 0 24 -59 27z" fill="#d6e3f5" />
-</g>
-<g>
-<path d="M126 323l75 -35 63 17.5 -75 35z" fill="#fafdff" />
-<path d="M126 323l63 17.5 0 21 -63 -17.5z" fill="#b9cce9" />
-<path d="M189 340.5l75 -35 0 21 -75 35z" fill="#d6e3f5" />
-</g>
-<path d="M113 249H201Q227 249 250 233L335 174Q358 158 381 158H456Q476 158 493 145L572 86" fill="none" stroke="#b5cef8" strokeWidth="20" strokeLinecap="round" />
-<path d="M113 249H201Q227 249 250 233L335 174Q358 158 381 158H456Q476 158 493 145L572 86" id="atlas-route" pathLength="1" fill="none" stroke="#245ce4" strokeWidth="7" strokeLinecap="round" strokeDasharray="1" />
 <g className="atlas-pin" data-pin="0" transform="translate(113 249)">
 <circle r="17" className="pin-halo" />
 <circle r="11" className="pin-core" />
