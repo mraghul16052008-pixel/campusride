@@ -59,7 +59,7 @@ export function SignInChooser({ dialogRef, onClose, onNavigate }: Props) {
             <ArrowUpRight size={18} aria-hidden="true" />
           </Link>
         </div>
-        <p className="signin-help">Need an account? Contact your college transport office.</p>
+        <p className="signin-help">Have a college invite? <Link className="signin-create" to="/create-account" onClick={choose}>Create account</Link></p>
       </div>
     </dialog>
   )
