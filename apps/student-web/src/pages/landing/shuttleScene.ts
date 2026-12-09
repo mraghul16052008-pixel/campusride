@@ -196,6 +196,7 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
       if(shadowTexture)textures.add(shadowTexture)
       for(const material of materials){
         if('map' in material && material.map instanceof THREE.Texture)textures.add(material.map)
+        if('envMap' in material && material.envMap instanceof THREE.Texture)textures.add(material.envMap)
         material.dispose()
       }
       textures.forEach(texture=>texture.dispose())
