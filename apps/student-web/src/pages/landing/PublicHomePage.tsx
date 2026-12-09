@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { startLandingMotion } from './landingMotion'
-import heroPoster from './shuttle-poster.webp'
+import heroPoster from './shuttle-start.svg'
 import { SignInChooser } from './SignInChooser'
 import './landing.css'
 import './liquidGlass.css'
@@ -9,7 +9,7 @@ import './liquidGlass.css'
 function HeroMedia() {
   return (
     <div className="hero-visual relative isolate" data-hero-visual>
-      <img id="ride" src={heroPoster} width={657} height={432} fetchPriority="high" alt="A campus shuttle traveling along an illustrative route" />
+      <img id="ride" src={heroPoster} width={695} height={458} fetchPriority="high" alt="A campus shuttle traveling along an illustrative route" />
       <div className="hero-3d absolute inset-0" data-hero-3d aria-hidden="true" />
     </div>
   )
@@ -43,6 +43,7 @@ function HeroChapter({ openSignIn }: { openSignIn: OpenSignIn }) {
 <path d="M6 18 18 6M9 6h9v9" />
 </svg>
 </button>
+<Link className="text" to="/create-account">Create account</Link>
 <a className="text" href="#journey">How it works ↓</a>
 </div>
 </div>
