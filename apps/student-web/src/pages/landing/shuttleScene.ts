@@ -21,23 +21,26 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
   stage.add(key)
 
   const matte = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: .81 })
-  const base = new THREE.Mesh(new RoundedBoxGeometry(8.7, .25, 4.3, 1, .12), matte(0xf0f5ff))
+  const base = new THREE.Mesh(new RoundedBoxGeometry(10.35, .25, 4.8, 1, .12), matte(0xf0f5ff))
   base.position.set(0,-.15,0)
   stage.add(base)
   const lane = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-3.75, .015, 1.22),
-    new THREE.Vector3(-1.95, .015, 1.06),
-    new THREE.Vector3(-.07, .015, .82),
-    new THREE.Vector3(1.52, .015, .62),
-    new THREE.Vector3(3.78, .015, .48),
+    new THREE.Vector3(-4.22, .015, -.27),
+    new THREE.Vector3(-2.08, .015, .26),
+    new THREE.Vector3(0, .015, .76),
+    new THREE.Vector3(2.08, .015, 1.27),
+    new THREE.Vector3(4.22, .015, 1.48),
   ])
-  const path = new THREE.Mesh(new THREE.TubeGeometry(lane, 55, .025, 5, false), new THREE.MeshBasicMaterial({ color: 0x2960e4 }))
-  stage.add(path)
+  const segments = 96, sides = 6
+  const track = new THREE.Mesh(new THREE.TubeGeometry(lane, segments, .026, sides, false), new THREE.MeshBasicMaterial({ color: 0xc4d7f8 }))
+  const route = new THREE.Mesh(new THREE.TubeGeometry(lane, segments, .034, sides, false), new THREE.MeshBasicMaterial({ color: 0x2960e4 }))
+  route.position.y = .012
+  stage.add(track, route)
   const hub = new THREE.SphereGeometry(.104, 16, 8), halo = new THREE.CircleGeometry(.18, 18)
   const labelTextures:THREE.CanvasTexture[]=[]
   const dotMaterial = new THREE.MeshBasicMaterial({ color: 0x3269e9 })
   const haloMaterial = new THREE.MeshBasicMaterial({ color: 0xc7daff })
-  for (const [t,label] of [[.05,'PICKUP'],[.49,'ON ROUTE'],[.92,'CAMPUS']] as const) {
+  for (const [t,label] of [[.03,'PICKUP'],[.50,'ON ROUTE'],[.97,'CAMPUS']] as const) {
     const point = lane.getPointAt(t)
     const disc = new THREE.Mesh(halo, haloMaterial)
     disc.rotation.x=-Math.PI/2;disc.position.set(point.x,.016,point.z);stage.add(disc)
@@ -52,7 +55,7 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
       const map=new THREE.CanvasTexture(tag);map.colorSpace=THREE.SRGBColorSpace
       labelTextures.push(map)
       const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true,depthWrite:false}))
-      sprite.position.set(point.x-.03,.028,point.z+.43)
+      sprite.position.set(point.x-.03,.028,point.z+.54)
       sprite.scale.set(1.35,.31,1)
       stage.add(sprite)
     }
@@ -68,11 +71,11 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
   }
   const shelterMat=matte(0xabc6ef)
   const shelterRoof=new THREE.Mesh(new THREE.BoxGeometry(.75,.075,.40),shelterMat)
-  shelterRoof.position.set(-3.16,.49,.55);stage.add(shelterRoof)
+  shelterRoof.position.set(-3.72,.49,-.85);stage.add(shelterRoof)
   const poleGeom = new THREE.BoxGeometry(.045,.47,.045)
-  for(const x of [-3.47,-2.86]){
+  for(const x of [-4.03,-3.42]){
     const pole=new THREE.Mesh(poleGeom,buildingMaterial)
-    pole.position.set(x,.24,.43)
+    pole.position.set(x,.24,-.96)
     stage.add(pole)
   }
 
@@ -95,23 +98,38 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
     stage.add(mesh)
     return mesh
   }
-  const platformShadow=decal(11.5,7.2);platformShadow.position.set(.1,-.291,.20)
+  const platformShadow=decal(12.7,7.9);platformShadow.position.set(.1,-.291,.20)
   const coachShadow=decal(3.4,1.74)
   const coach=buildCoach()
   stage.add(coach)
   let frame=0, stopped = false, lastProgress = -1, width=0,height=0
   const point = new THREE.Vector3()
   const up = new THREE.Vector3(0,1,0)
+  const ease = (n: number) => n * n * (3 - 2 * n)
+  let ratio = 1.5
   function draw(){
     frame=0
     if(stopped||!width||!height)return
-    const p=Math.max(0,lastProgress)
-    const at=.19+.61*p
-    lane.getPointAt(at,point)
-    const tangent=lane.getTangentAt(at)
-    // A slight camera drift keeps the original angle while showing the real rear panel.
-    camera.position.set(-5.8+p*.40,6.8+p*.14,8.5)
-    camera.up.copy(up);camera.lookAt(0,.20,0)
+    const p = THREE.MathUtils.clamp(lastProgress, 0, 1)
+    const travel = ease(p)
+    const at = .03 + .94 * travel
+    lane.getPointAt(at, point)
+    const tangent = lane.getTangentAt(at)
+    // Match the original scroll study: a side-to-side orbit, gentle rise and a drawn route.
+    // Animate the sealed coach in the scene rather than swapping image frames.
+    const yaw = THREE.MathUtils.lerp(.28, -.46, travel)
+    const pitch = THREE.MathUtils.lerp(.74, .98, travel)
+    const groundRadius = 12 * Math.cos(pitch)
+    camera.position.set(Math.sin(yaw) * groundRadius, 12 * Math.sin(pitch), Math.cos(yaw) * groundRadius)
+    camera.up.copy(up)
+    camera.lookAt(0, .16, 0)
+    const span = 6.25 - .22 * Math.sin(Math.PI * travel)
+    camera.left = -span
+    camera.right = span
+    camera.top = span / ratio
+    camera.bottom = -camera.top
+    camera.updateProjectionMatrix()
+    route.geometry.setDrawRange(0, Math.round(at * segments) * sides * 6)
     coach.position.set(point.x,0,point.z)
     coach.rotation.y=-Math.atan2(tangent.z,tangent.x)
     coachShadow.position.set(point.x,.005,point.z)
@@ -125,10 +143,7 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
     width=w;height=h
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1,w<500?1.2:1.55))
     renderer.setSize(w,h,false)
-    const ratio=w/h
-    camera.left=-5.21;camera.right=5.21
-    camera.top=5.21/ratio;camera.bottom=-camera.top
-    camera.updateProjectionMatrix()
+    ratio=w/h
     schedule()
   }
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):undefined
