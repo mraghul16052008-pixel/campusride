@@ -52,3 +52,23 @@ it('shows the fallback and takes the visitor home', async () => {
   expect(router.state.location.pathname).toBe('/')
   expect(screen.getByRole('link', { name: 'Student sign in' })).toBeInTheDocument()
 })
+
+it('offers only the two available sign-in routes from the landing chooser', async () => {
+  // jsdom lacks the native modal API; focus behavior is exercised in a browser.
+  const router = renderRoute('/')
+  const dialog = document.querySelector('dialog')!
+  Object.defineProperties(dialog, {
+    showModal: { value: () => dialog.setAttribute('open', '') },
+    close: { value: () => dialog.removeAttribute('open') },
+  })
+  const user = userEvent.setup()
+  const trigger = screen.getAllByRole('button', { name: 'Sign in' })[0]
+  expect(trigger).toHaveAttribute('aria-haspopup', 'dialog')
+  await user.click(trigger)
+  expect(screen.getByRole('dialog', { name: 'Sign in' })).toBe(dialog)
+  expect(dialog.querySelectorAll('a')).toHaveLength(2)
+  const staff = dialog.querySelector('a[href="/staff/login"]')
+  expect(staff).toHaveAccessibleName('Staff & transport admins')
+  await user.click(staff!)
+  expect(router.state.location.pathname).toBe('/staff/login')
+})

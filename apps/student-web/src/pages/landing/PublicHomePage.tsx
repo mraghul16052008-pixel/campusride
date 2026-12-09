@@ -2,7 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { startLandingMotion } from './landingMotion'
 import heroPoster from './shuttle-poster.webp'
+import { SignInChooser } from './SignInChooser'
 import './landing.css'
+import './liquidGlass.css'
 
 function HeroMedia() {
   return (
@@ -19,14 +21,16 @@ function FaqItem({ question, answer, defaultOpen = false }: { question: string; 
   return (
     <div className={open ? 'faqitem open' : 'faqitem'}>
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-        {question}<span aria-hidden="true">+</span>
+        {question}<span aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m4 6.5 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></span>
       </button>
       <div id={id} className="answer" inert={!open}><div><p>{answer}</p></div></div>
     </div>
   )
 }
 
-function HeroChapter() {
+type OpenSignIn = (button: HTMLButtonElement) => void
+
+function HeroChapter({ openSignIn }: { openSignIn: OpenSignIn }) {
   return (
 <section className="scene" aria-labelledby="hero-title">
 <div className="scene-main wrap">
@@ -35,10 +39,10 @@ function HeroChapter() {
 <h1 id="hero-title">Know your<br />{' '}campus ride.</h1>
 <p className="lead">Find your bus, check your planned pickup, and see changes before you leave.</p>
 <div className="actions flex flex-wrap items-center">
-<a className="btn" href="#access">Sign in <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+<button className="btn" type="button" aria-haspopup="dialog" onClick={(event) => openSignIn(event.currentTarget)}>Sign in <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
 <path d="M6 18 18 6M9 6h9v9" />
 </svg>
-</a>
+</button>
 <a className="text" href="#journey">How it works ↓</a>
 </div>
 </div>
@@ -80,7 +84,7 @@ function RolesChapter() {
 <span>Staff</span>
 </li>
 <li>
-<span>Transport admin</span>
+<span aria-label="Transport admin">Admin</span>
 </li>
 </ol>
 <p className="role-scroll-hint" aria-hidden="true">
@@ -242,8 +246,9 @@ function JourneyChapter() {
 </g>
 </svg>
 <div className="atlas-status">
-<strong id="atlas-label">01 / The route</strong>
-<span>Planned route · Not live tracking</span>
+<strong id="atlas-label">Pickup stop</strong>
+<span className="sample">Illustrated · Not live</span>
+<ol className="trip-progress" aria-hidden="true"><li data-active>Pickup</li><li>On route</li><li>Campus</li></ol>
 </div>
 </div>
 </div>
@@ -313,7 +318,7 @@ function SupportChapter() {
   )
 }
 
-function ArrivalChapter() {
+function ArrivalChapter({ openSignIn }: { openSignIn: OpenSignIn }) {
   return (
 <section className="wrap end arrival" id="access" aria-labelledby="arrival-title">
 <div className="arrival-text relative z-10">
@@ -321,6 +326,7 @@ function ArrivalChapter() {
 <h2 id="arrival-title">See your next ride.</h2>
 <p>Use your college account to check your route and planned pickup.</p>
 <div id="portals" className="actions flex flex-wrap items-center">
+<button className="subbtn signin-entry" type="button" aria-haspopup="dialog" onClick={(event) => openSignIn(event.currentTarget)}>Sign in <span aria-hidden="true">↗</span></button>
 <Link className="subbtn" to="/login">Student sign in <span aria-hidden="true">↗</span>
 </Link>
 <Link className="subbtn staff-entry" to="/staff/login">Staff sign in <span aria-hidden="true">↗</span>
@@ -352,6 +358,18 @@ function ArrivalChapter() {
 
 export function PublicHomePage() {
   const root = useRef<HTMLDivElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const opener = useRef<HTMLButtonElement | null>(null)
+  function openSignIn(button: HTMLButtonElement) {
+    if (dialog.current && !dialog.current.open) {
+      opener.current = button
+      dialog.current.showModal()
+    }
+  }
+  function restoreFocus() {
+    opener.current?.focus({ preventScroll: true })
+    opener.current = null
+  }
   useEffect(() => root.current ? startLandingMotion(root.current) : undefined, [])
   return (
     <div id="top" className="cr-landing min-h-screen" ref={root}>
@@ -368,13 +386,13 @@ export function PublicHomePage() {
 <div className="navright ml-auto flex items-center">
 <a href="#roles">Roles</a>
 <a href="#journey">How it works</a>
-<a className="btn" href="#access">Sign in</a>
+<button className="btn" type="button" aria-haspopup="dialog" onClick={(event) => openSignIn(event.currentTarget)}>Sign in</button>
 </div>
 </nav>
 <div className="meter" aria-hidden="true" />
 </header>
 <main id="main-content" tabIndex={-1}>
-<HeroChapter />
+<HeroChapter openSignIn={openSignIn} />
 <div className="handoff" data-route="roles" aria-hidden="true">
 <svg viewBox="0 0 1000 160" preserveAspectRatio="none">
 <path className="under" d="M 835 0 C 835 59 730 76 535 76 S 157 100 157 160" />
@@ -410,13 +428,14 @@ export function PublicHomePage() {
 </svg>
 <span className="handoff-label">Next · Sign in</span>
 </div>
-<ArrivalChapter />
+<ArrivalChapter openSignIn={openSignIn} />
 <footer className="wrap foot flex flex-wrap items-center">
 <a href="#top">CampusRide</a>
 <span>Campus transport</span>
 <a href="#help">Transport support</a>
 </footer>
 </main>
+      <SignInChooser dialogRef={dialog} onClose={restoreFocus} onNavigate={() => { opener.current = null; dialog.current?.close() }} />
     </div>
   )
 }
