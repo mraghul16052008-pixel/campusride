@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -95,7 +95,8 @@ it.each([
     renderRoute('/')
     await user.click(screen.getAllByRole('link', { name: 'Create account' })[0])
     expect(screen.getByRole('heading', { name: 'Create account' })).toBeInTheDocument()
-    await user.click(screen.getByRole('radio', { name: role }))
+    await user.click(screen.getByRole('button', { name: /^Account type:/ }))
+    await user.click(screen.getByRole('button', { name: role }))
     await user.type(screen.getByLabelText('College invite'), 'invalid')
     await user.type(screen.getByLabelText('New password'), 'fictional passphrase')
     await user.type(screen.getByLabelText('Confirm password'), 'fictional passphrase')
@@ -161,7 +162,7 @@ it('starts an Admin invitation with the correct account type and no additional s
   const user = userEvent.setup()
   await user.click(screen.getByRole('link', { name: 'Create account' }))
   expect(router.state.location.pathname).toBe('/create-account')
-  expect(screen.getByRole('radio', { name: 'Admin' })).toBeChecked()
+  expect(screen.getByRole('button', { name: 'Account type: Admin' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/staff/login')
   expect(screen.getByRole('heading', { name: 'Create account' })).toHaveFocus()
 })
@@ -169,22 +170,23 @@ it('starts an Admin invitation with the correct account type and no additional s
 it.each(['Parent', 'Driver'])('opens %s sign in and preselects the correct invite type', async role => {
   const user = userEvent.setup()
   const router = renderRoute('/login')
+  await user.click(screen.getByRole('button', { name: 'Switch role: Student' }))
   await user.click(screen.getByRole('link', { name: role + ' sign in' }))
   expect(screen.getByRole('heading', { name: role + ' sign in' })).toHaveFocus()
   expect(screen.getByLabelText('Email address')).toBeInTheDocument()
   expect(screen.getByLabelText('Password')).toBeInTheDocument()
   await user.click(screen.getByRole('link', { name: 'Create account' }))
   expect(router.state.location.pathname).toBe('/create-account')
-  expect(screen.getByRole('radio', { name: role })).toBeChecked()
+  expect(screen.getByRole('button', { name: 'Account type: ' + role })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/' + role.toLowerCase() + '/login')
 })
 
-it('switches invite roles with arrow keys and keeps password visibility in the same input', async () => {
+it('selects invite roles in the sheet and keeps password visibility in the same input', async () => {
   renderRoute('/create-account')
   const user = userEvent.setup()
-  screen.getByRole('radio', { name: 'Student' }).focus()
-  await user.keyboard('{ArrowRight}')
-  expect(screen.getByRole('radio', { name: 'Parent' })).toBeChecked()
+  await user.click(screen.getByRole('button', { name: 'Account type: Student' }))
+  await user.click(screen.getByRole('button', { name: 'Parent' }))
+  expect(screen.getByRole('button', { name: 'Account type: Parent' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/parent/login')
   const password = screen.getByLabelText('New password', { exact: true })
   await user.type(password, 'fictional passphrase')
@@ -193,4 +195,19 @@ it('switches invite roles with arrow keys and keeps password visibility in the s
   expect(password).toHaveValue('fictional passphrase')
   await user.click(screen.getByRole('button', { name: 'Hide new password' }))
   expect(password).toHaveAttribute('type', 'password')
+})
+
+it('returns from Create account to the landing page and restores role-picker focus on Escape', async () => {
+  const router = renderRoute('/create-account')
+  const user = userEvent.setup()
+  const trigger = screen.getByRole('button', { name: 'Account type: Student' })
+  trigger.focus()
+  await user.keyboard('{Enter}')
+  expect(screen.getByRole('dialog', { name: 'Choose your role' })).toBeInTheDocument()
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(trigger).toHaveFocus())
+  await user.click(screen.getByRole('link', { name: 'Back to landing' }))
+  expect(router.state.location.pathname).toBe('/')
+  expect(router.state.location.state).toEqual({ accessMotion: 'back' })
+  expect(screen.getByRole('heading', { name: 'Know your campus ride.' })).toBeInTheDocument()
 })
