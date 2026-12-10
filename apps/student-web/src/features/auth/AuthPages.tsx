@@ -1,9 +1,10 @@
+import { AccessMotionLink } from './AccessMotionLink'
 import { AccountPassword } from './AccountPassword'
-import { InviteRolePicker } from './InviteRolePicker'
+import { RolePickerSheet } from './RolePickerSheet'
 import { SignInFrame } from '../../layouts/SignInFrame'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '../../shared/ui/Button'
 import { Input } from '../../shared/ui/Input'
 import { Alert } from '../../shared/ui/Alert'
@@ -22,7 +23,7 @@ export function LoginPage() {
     <Input label="Email address" type="email" autoComplete="username" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/>
     <AccountPassword label="Password" autoComplete="current-password" required maxLength={1024} value={password} onChange={e=>setPassword(e.target.value)}/>
     <Button type="submit" disabled={busy}>{busy?'Signing in…':'Sign in'}</Button>
-    <div className="flex flex-wrap justify-between gap-x-4"><Link className="public-recovery" to="/forgot-password">Forgot password?</Link><Link className="public-recovery" to="/create-account">Create account</Link></div>
+    <div className="flex flex-wrap justify-between gap-x-4"><AccessMotionLink className="public-recovery" to="/forgot-password">Forgot password?</AccessMotionLink><AccessMotionLink className="public-recovery" to="/create-account">Create account</AccessMotionLink></div>
    </form>
   </SignInFrame>
  )
@@ -66,10 +67,10 @@ export function CreateAccountPage() {
  return <SignInFrame portal={portal === 'admin' ? 'staff' : portal} title="Create account" description="Use the invite your college issued for your role.">
   {done ? <>
    <Alert variant="success" title="Account ready">You can now sign in with your college account.</Alert>
-   <Link to={login} className="public-recovery mt-3">Go to sign in</Link>
+   <AccessMotionLink to={login} className="public-recovery mt-3" direction="back">Go to sign in</AccessMotionLink>
   </> : <form onSubmit={submit} className="public-sign-in-form">
    {error && <div role="alert"><Alert variant="error" title="Unable to create account">{error}</Alert></div>}
-   <InviteRolePicker role={portal} disabled={busy} onChange={role => {
+   <RolePickerSheet role={portal} disabled={busy} onChange={role => {
      setPortal(role)
      setInvite(''); setPassword(''); setConfirm(''); setError('')
    }} />
@@ -78,18 +79,18 @@ export function CreateAccountPage() {
    <AccountPassword key={portal + "-confirm"} label="Confirm password" autoComplete="new-password" minLength={12} maxLength={1024} required value={confirm} onChange={event => setConfirm(event.target.value)}/>
    <Button type="submit" disabled={busy}>{busy ? 'Setting up…' : 'Create account'}</Button>
    <p className="text-sm leading-6 text-muted">No invite? Contact your college transport office.</p>
-   <Link to={login} className="public-recovery">Back to sign in</Link>
+   <AccessMotionLink to={login} className="public-recovery" direction="back">Back to sign in</AccessMotionLink>
   </form>}
  </SignInFrame>
 }
 export function ForgotPasswordPage() {
  const [email,setEmail]=useState('');const [done,setDone]=useState(false);const [error,setError]=useState('');const [busy,setBusy]=useState(false)
  async function submit(e:FormEvent) { e.preventDefault();setBusy(true);setError('');try{await authApi.forgot(email);setDone(true)}catch(err){setError(message(err))}finally{setBusy(false)} }
- return <SignInFrame title="Reset your password" description="Enter your account email to request a recovery link.">{done?<Alert title="Check for instructions">If the account is eligible, recovery instructions have been sent.</Alert>:<form onSubmit={submit} className="public-sign-in-form">{error&&<Alert variant="error" title="Request unsuccessful">{error}</Alert>}<Input label="Email address" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/><Button type="submit" disabled={busy}>{busy?'Sending…':'Send recovery link'}</Button></form>}<Link to="/login" className="public-recovery mt-3">Back to sign in</Link></SignInFrame>
+ return <SignInFrame title="Reset your password" description="Enter your account email to request a recovery link.">{done?<Alert title="Check for instructions">If the account is eligible, recovery instructions have been sent.</Alert>:<form onSubmit={submit} className="public-sign-in-form">{error&&<Alert variant="error" title="Request unsuccessful">{error}</Alert>}<Input label="Email address" type="email" autoComplete="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/><Button type="submit" disabled={busy}>{busy?'Sending…':'Send recovery link'}</Button></form>}<AccessMotionLink to="/login" className="public-recovery mt-3" direction="back">Back to sign in</AccessMotionLink></SignInFrame>
 }
 export function PasswordTokenPage({ kind }: { kind:'activate'|'reset' }) {
  const [token] = useState(() => new URLSearchParams(window.location.search).get('token') ?? ''); const [password,setPassword]=useState('');const [confirm,setConfirm]=useState('');const [error,setError]=useState('');const [busy,setBusy]=useState(false);const [done,setDone]=useState(false)
  useEffect(() => { if (window.location.search) window.history.replaceState(window.history.state,'',window.location.pathname) },[])
  async function submit(e:FormEvent) {e.preventDefault();setError('');if(password!==confirm){setError('Passwords do not match.');return}setBusy(true);try{await (kind==='activate'?authApi.activate(token,password):authApi.reset(token,password));setDone(true);setPassword('');setConfirm('')}catch(err){setError(message(err))}finally{setBusy(false)}}
- return <SignInFrame title={kind==='activate'?'Activate your account':'Choose a new password'} description={kind==='activate'?'Set a password for your college-approved account.':'Choose a new password for your account.'}>{done?<><Alert variant="success" title="Password set">You can now sign in.</Alert><Link to="/login" className="public-recovery mt-3">Go to sign in</Link></>:<form onSubmit={submit} className="public-sign-in-form">{error&&<Alert variant="error" title="Unable to continue">{error}</Alert>}{!token&&<Alert variant="warning" title="Link required">Open a valid link from your activation or recovery message.</Alert>}<AccountPassword label="New password" autoComplete="new-password" minLength={12} maxLength={1024} required hint="Use at least 12 characters. Long passphrases are welcome." value={password} onChange={e=>setPassword(e.target.value)}/><AccountPassword label="Confirm password" autoComplete="new-password" minLength={12} maxLength={1024} required value={confirm} onChange={e=>setConfirm(e.target.value)}/><Button type="submit" disabled={busy||!token}>{busy?'Saving…':'Set password'}</Button></form>}</SignInFrame>
+ return <SignInFrame title={kind==='activate'?'Activate your account':'Choose a new password'} description={kind==='activate'?'Set a password for your college-approved account.':'Choose a new password for your account.'}>{done?<><Alert variant="success" title="Password set">You can now sign in.</Alert><AccessMotionLink to="/login" className="public-recovery mt-3" direction="back">Go to sign in</AccessMotionLink></>:<form onSubmit={submit} className="public-sign-in-form">{error&&<Alert variant="error" title="Unable to continue">{error}</Alert>}{!token&&<Alert variant="warning" title="Link required">Open a valid link from your activation or recovery message.</Alert>}<AccountPassword label="New password" autoComplete="new-password" minLength={12} maxLength={1024} required hint="Use at least 12 characters. Long passphrases are welcome." value={password} onChange={e=>setPassword(e.target.value)}/><AccountPassword label="Confirm password" autoComplete="new-password" minLength={12} maxLength={1024} required value={confirm} onChange={e=>setConfirm(e.target.value)}/><Button type="submit" disabled={busy||!token}>{busy?'Saving…':'Set password'}</Button></form>}</SignInFrame>
 }
