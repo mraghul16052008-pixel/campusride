@@ -18,14 +18,16 @@ import org.springframework.web.bind.annotation.*;
 import com.campusride.staff.StaffIdentityStore;
 import com.campusride.staff.StaffPrincipal;
 import com.campusride.staff.StaffAuthController;
+import com.campusride.portal.PortalIdentity;
+import com.campusride.portal.PortalAuthController;
 
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
     private final IdentityStore store; private final PasswordEncoder passwords; private final TokenService tokens;
-    private final String dummyHash; private final LocalSessionRegistry sessions; private final StaffIdentityStore staff;
-    public AuthController(IdentityStore store, PasswordEncoder passwords, TokenService tokens, LocalSessionRegistry sessions, StaffIdentityStore staff) {
-        this.store=store; this.passwords=passwords; this.tokens=tokens; this.sessions=sessions; this.staff=staff; this.dummyHash=passwords.encode("not-a-real-campusride-password-483920");
+    private final String dummyHash; private final LocalSessionRegistry sessions; private final StaffIdentityStore staff; private final PortalIdentity portals;
+    public AuthController(IdentityStore store, PasswordEncoder passwords, TokenService tokens, LocalSessionRegistry sessions, StaffIdentityStore staff, PortalIdentity portals) {
+        this.store=store; this.passwords=passwords; this.tokens=tokens; this.sessions=sessions; this.staff=staff; this.portals=portals; this.dummyHash=passwords.encode("not-a-real-campusride-password-483920");
     }
     record LoginRequest(String email, String password) {}
     record EmailRequest(String email) {}
@@ -48,7 +50,15 @@ public class AuthController {
         var principal=(PrincipalState) auth.getPrincipal(); return profile(store.byId(principal.userId()).orElseThrow());
     }
     @GetMapping("/session") public ResponseEntity<?> session(org.springframework.security.core.Authentication auth,HttpServletRequest req) {
-        Object p=auth.getPrincipal(); Object body=p instanceof PrincipalState s ? profile(store.byId(s.userId()).orElseThrow()) : StaffAuthController.profile(staff.byId(((StaffPrincipal)p).staffId()).orElseThrow(),req.getSession(false),sessions);
+        Object p=auth.getPrincipal();
+        Object body;
+        if (p instanceof PrincipalState s) body=profile(store.byId(s.userId()).orElseThrow());
+        else if (p instanceof StaffPrincipal a) body=StaffAuthController.profile(staff.byId(a.staffId()).orElseThrow(),req.getSession(false),sessions);
+        else if (p instanceof PortalIdentity.Principal portal) {
+            var name=portals.name(portal);
+            if (name.isEmpty()) return ResponseEntity.status(401).cacheControl(org.springframework.http.CacheControl.noStore()).build();
+            body=PortalAuthController.profile(portal,name.get());
+        } else return ResponseEntity.status(401).cacheControl(org.springframework.http.CacheControl.noStore()).build();
         return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(body);
     }
     @PostMapping("/logout") public ResponseEntity<Void> logout(HttpServletRequest req, HttpServletResponse res) {
