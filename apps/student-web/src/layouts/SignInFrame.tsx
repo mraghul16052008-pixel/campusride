@@ -1,8 +1,10 @@
 import { BusFront, GraduationCap, MapPin, ShieldCheck, Ticket, UsersRound } from 'lucide-react'
-import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
-import { Link, useLocation, useNavigationType } from 'react-router-dom'
+import { useLayoutEffect, useId, useRef, type ReactNode } from 'react'
+import { useLocation, useNavigationType } from 'react-router-dom'
 
-import { accessRoles, accessOrder, accountNavigation, type AccessRole } from '../features/auth/accessRoles'
+import { accessRoles, readAccessMotion, type AccessRole } from '../features/auth/accessRoles'
+
+import { RolePickerSheet } from '../features/auth/RolePickerSheet'
 
 type Portal = 'student' | 'staff' | 'parent' | 'driver'
 type FrameProps = {
@@ -25,22 +27,20 @@ export function SignInFrame({
   const gradientId = useId()
   const signingIn = !title
   const current: AccessRole = portal === 'staff' ? 'admin' : portal ?? 'student'
-  const previous = (location.state as { accountFrom?: unknown } | null)?.accountFrom
-  const previousIndex = navigation === 'POP' ? -1 : accessOrder.findIndex(role => role === previous)
-  const currentIndex = accessOrder.indexOf(current)
-  const direction = previousIndex < 0 || previousIndex === currentIndex ? 0 : Math.sign(currentIndex - previousIndex)
+  const arrival = navigation === 'POP' ? undefined : readAccessMotion(location.state)
   const staff = current === 'admin'
   const role = accessRoles[current].title
   const icons = { student: GraduationCap, parent: UsersRound, driver: BusFront, admin: ShieldCheck }
   const Icon = signingIn ? icons[current] : Ticket
   const label = signingIn ? role + ' portal' : staff ? 'Admin account access' : 'CampusRide account access'
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (arrival && window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' })
     if (navigation !== 'POP') heading.current?.focus({ preventScroll: true })
-  }, [location.pathname, navigation])
+  }, [location.pathname, navigation, arrival])
 
   return (
-    <div className="cr-auth-grid" data-motion-direction={direction || undefined}>
+    <div className="cr-auth-grid" data-access-arrival={arrival}>
       <aside className="cr-auth-art" aria-label="About CampusRide">
         <div className="cr-auth-art-copy">
           <span className="cr-auth-pill"><BusFront size={16} aria-hidden="true" /> Campus transport</span>
@@ -73,22 +73,7 @@ export function SignInFrame({
         <p className="cr-auth-kicker">{label}</p>
         <h1 id={headingId} ref={heading} tabIndex={-1}>{title ?? role + ' sign in'}</h1>
         {description && <p className="cr-auth-intro">{description}</p>}
-        {signingIn && (
-          <nav className="cr-auth-switch" aria-label="Sign in as another role">
-            <span className="cr-auth-switch-label">Switch role</span>
-            <div className="cr-auth-segments cr-auth-role-links" style={{
-              '--account-segment': currentIndex,
-              '--account-from': previousIndex >= 0 ? previousIndex : currentIndex,
-            } as CSSProperties}>
-              <span className="cr-auth-slider" aria-hidden="true" />
-              {accessOrder.map(key => key === current
-                ? <span className="cr-auth-role-chip" aria-current="page" key={key}>{accessRoles[key].title}</span>
-                : <Link className="cr-auth-role-chip" key={key} to={accessRoles[key].login} state={accountNavigation(current)} aria-label={accessRoles[key].title + ' sign in'}>
-                  {accessRoles[key].title}
-                </Link>)}
-            </div>
-          </nav>
-        )}
+        {signingIn && <div className="cr-auth-role-position"><RolePickerSheet role={current} /></div>}
         <div className="cr-auth-content">{children}</div>
       </section>
     </div>
