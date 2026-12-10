@@ -1,3 +1,5 @@
+import { AccountPassword } from './AccountPassword'
+import { InviteRolePicker } from './InviteRolePicker'
 import { SignInFrame } from '../../layouts/SignInFrame'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -18,7 +20,7 @@ export function LoginPage() {
     {(location.state as {expired?:boolean}|null)?.expired && <Alert title="Session ended">Please sign in again to continue.</Alert>}
     {error && <div role="alert"><Alert variant="error" title="Sign in unsuccessful">{error}</Alert></div>}
     <Input label="Email address" type="email" autoComplete="username" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/>
-    <Input label="Password" type="password" autoComplete="current-password" required maxLength={1024} value={password} onChange={e=>setPassword(e.target.value)}/>
+    <AccountPassword label="Password" autoComplete="current-password" required maxLength={1024} value={password} onChange={e=>setPassword(e.target.value)}/>
     <Button type="submit" disabled={busy}>{busy?'Signing in…':'Sign in'}</Button>
     <div className="flex flex-wrap justify-between gap-x-4"><Link className="public-recovery" to="/forgot-password">Forgot password?</Link><Link className="public-recovery" to="/create-account">Create account</Link></div>
    </form>
@@ -61,24 +63,21 @@ export function CreateAccountPage() {
   } catch (err) { setError(message(err)) }
   finally { setBusy(false) }
  }
- return <SignInFrame title="Create account" description="Choose your role and use the invite issued by your college. A role can’t be changed using another role’s invite.">
+ return <SignInFrame portal={portal === 'admin' ? 'staff' : portal} title="Create account" description="Use the invite your college issued for your role.">
   {done ? <>
    <Alert variant="success" title="Account ready">You can now sign in with your college account.</Alert>
    <Link to={login} className="public-recovery mt-3">Go to sign in</Link>
   </> : <form onSubmit={submit} className="public-sign-in-form">
    {error && <div role="alert"><Alert variant="error" title="Unable to create account">{error}</Alert></div>}
-   <label className="grid gap-1.5 text-sm font-semibold">
-    Account type
-    <select value={portal} disabled={busy} className="rounded-lg border border-line bg-panel p-2.5" onChange={event => {
-     setPortal(readAccessRole(event.target.value))
+   <InviteRolePicker role={portal} disabled={busy} onChange={role => {
+     setPortal(role)
      setInvite(''); setPassword(''); setConfirm(''); setError('')
-    }}>{Object.entries(accessRoles).map(([key, info]) => <option key={key} value={key}>{info.title}</option>)}</select>
-   </label>
+   }} />
    <Input label="College invite" autoComplete="off" spellCheck={false} autoCapitalize="none" type="password" required maxLength={2048} value={invite} onChange={event => setInvite(event.target.value)} hint="Paste your invite code or activation link."/>
-   <Input label="New password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required value={password} onChange={event => setPassword(event.target.value)} hint="Use at least 12 characters."/>
-   <Input label="Confirm password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required value={confirm} onChange={event => setConfirm(event.target.value)}/>
+   <AccountPassword key={portal + "-new"} label="New password" autoComplete="new-password" minLength={12} maxLength={1024} required value={password} onChange={event => setPassword(event.target.value)} hint="Use at least 12 characters."/>
+   <AccountPassword key={portal + "-confirm"} label="Confirm password" autoComplete="new-password" minLength={12} maxLength={1024} required value={confirm} onChange={event => setConfirm(event.target.value)}/>
    <Button type="submit" disabled={busy}>{busy ? 'Setting up…' : 'Create account'}</Button>
-   <p className="text-sm leading-6 text-muted">No invite? Contact your college transport office. Admin accounts can only be activated with an Admin invite.</p>
+   <p className="text-sm leading-6 text-muted">No invite? Contact your college transport office.</p>
    <Link to={login} className="public-recovery">Back to sign in</Link>
   </form>}
  </SignInFrame>
@@ -92,5 +91,5 @@ export function PasswordTokenPage({ kind }: { kind:'activate'|'reset' }) {
  const [token] = useState(() => new URLSearchParams(window.location.search).get('token') ?? ''); const [password,setPassword]=useState('');const [confirm,setConfirm]=useState('');const [error,setError]=useState('');const [busy,setBusy]=useState(false);const [done,setDone]=useState(false)
  useEffect(() => { if (window.location.search) window.history.replaceState(window.history.state,'',window.location.pathname) },[])
  async function submit(e:FormEvent) {e.preventDefault();setError('');if(password!==confirm){setError('Passwords do not match.');return}setBusy(true);try{await (kind==='activate'?authApi.activate(token,password):authApi.reset(token,password));setDone(true);setPassword('');setConfirm('')}catch(err){setError(message(err))}finally{setBusy(false)}}
- return <SignInFrame title={kind==='activate'?'Activate your account':'Choose a new password'} description={kind==='activate'?'Set a password for your college-approved account.':'Choose a new password for your account.'}>{done?<><Alert variant="success" title="Password set">You can now sign in.</Alert><Link to="/login" className="public-recovery mt-3">Go to sign in</Link></>:<form onSubmit={submit} className="public-sign-in-form">{error&&<Alert variant="error" title="Unable to continue">{error}</Alert>}{!token&&<Alert variant="warning" title="Link required">Open a valid link from your activation or recovery message.</Alert>}<Input label="New password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required hint="Use at least 12 characters. Long passphrases are welcome." value={password} onChange={e=>setPassword(e.target.value)}/><Input label="Confirm password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required value={confirm} onChange={e=>setConfirm(e.target.value)}/><Button type="submit" disabled={busy||!token}>{busy?'Saving…':'Set password'}</Button></form>}</SignInFrame>
+ return <SignInFrame title={kind==='activate'?'Activate your account':'Choose a new password'} description={kind==='activate'?'Set a password for your college-approved account.':'Choose a new password for your account.'}>{done?<><Alert variant="success" title="Password set">You can now sign in.</Alert><Link to="/login" className="public-recovery mt-3">Go to sign in</Link></>:<form onSubmit={submit} className="public-sign-in-form">{error&&<Alert variant="error" title="Unable to continue">{error}</Alert>}{!token&&<Alert variant="warning" title="Link required">Open a valid link from your activation or recovery message.</Alert>}<AccountPassword label="New password" autoComplete="new-password" minLength={12} maxLength={1024} required hint="Use at least 12 characters. Long passphrases are welcome." value={password} onChange={e=>setPassword(e.target.value)}/><AccountPassword label="Confirm password" autoComplete="new-password" minLength={12} maxLength={1024} required value={confirm} onChange={e=>setConfirm(e.target.value)}/><Button type="submit" disabled={busy||!token}>{busy?'Saving…':'Set password'}</Button></form>}</SignInFrame>
 }
