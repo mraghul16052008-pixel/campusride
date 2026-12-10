@@ -1,8 +1,10 @@
-import { ArrowRight, BusFront, GraduationCap, MapPin, ShieldCheck, Ticket } from 'lucide-react'
+import { ArrowRight, BusFront, GraduationCap, MapPin, ShieldCheck, Ticket, UsersRound } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Link, useLocation, useNavigationType } from 'react-router-dom'
 
-type Portal = 'student' | 'staff'
+import { accessRoles, type AccessRole } from '../features/auth/accessRoles'
+
+type Portal = 'student' | 'staff' | 'parent' | 'driver'
 type FrameProps = {
   portal?: Portal
   children: ReactNode
@@ -22,9 +24,11 @@ export function SignInFrame({
   const headingId = useId()
   const gradientId = useId()
   const signingIn = !title
-  const staff = portal === 'staff'
-  const Icon = signingIn ? (staff ? ShieldCheck : GraduationCap) : Ticket
-  const role = staff ? 'Admin' : 'Student'
+  const current: AccessRole = portal === 'staff' ? 'admin' : portal ?? 'student'
+  const staff = current === 'admin'
+  const role = accessRoles[current].title
+  const icons = { student: GraduationCap, parent: UsersRound, driver: BusFront, admin: ShieldCheck }
+  const Icon = signingIn ? icons[current] : Ticket
   const label = signingIn ? role + ' portal' : staff ? 'Admin account access' : 'CampusRide account access'
 
   useEffect(() => {
@@ -67,11 +71,16 @@ export function SignInFrame({
         {description && <p className="cr-auth-intro">{description}</p>}
         {children}
         {signingIn && (
-          <div className="cr-auth-switch">
-            <Link className="public-recovery" to={staff ? '/login' : '/staff/login'}>
-              {staff ? 'Student sign in' : 'Admin sign in'} <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
+          <nav className="cr-auth-switch" aria-label="Sign in as another role">
+            <span className="cr-auth-switch-label">Switch role</span>
+            <div className="cr-auth-role-links">
+              {Object.entries(accessRoles).map(([key, item]) => key === current
+                ? <span className="cr-auth-role-chip" aria-current="page" key={key}>{item.title}</span>
+                : <Link className="cr-auth-role-chip" key={key} to={item.login} aria-label={item.title + ' sign in'}>
+                  {item.title} <ArrowRight size={13} aria-hidden="true" />
+                </Link>)}
+            </div>
+          </nav>
         )}
       </section>
     </div>

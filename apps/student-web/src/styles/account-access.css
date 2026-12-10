@@ -137,3 +137,18 @@
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
   .cr-auth-bar { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+.cr-auth-switch-label {
+  display: block; margin: 4px 0 8px; font-size: .75rem; font-weight: 640; color: var(--auth-muted);
+}
+.cr-auth-role-links {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px;
+  padding: 3px; border-radius: 16px; background: #edf1f7; border: 1px solid #e7ebf2;
+}
+.cr-auth-role-chip {
+  display: flex; justify-content: center; align-items: center; gap: 3px; min-height: 44px;
+  font-size: .78rem; font-weight: 650; border-radius: 12px; color: #374961;
+}
+.cr-auth-role-chip[aria-current] { background: white; color: #075eb8; box-shadow: 0 1px 5px #20304d20; }
+a.cr-auth-role-chip:hover { background: #ffffffb0; }
+@media (max-width: 420px) { .cr-auth-role-chip svg { display: none; } }

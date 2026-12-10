@@ -53,7 +53,7 @@ it('shows the fallback and takes the visitor home', async () => {
   expect(screen.getByRole('link', { name: 'Student sign in' })).toBeInTheDocument()
 })
 
-it('lists the four roles and links only the available sign-in routes', async () => {
+it('lists the four roles and links all four sign-in routes', async () => {
   // jsdom lacks the native modal API; focus behavior is exercised in a browser.
   const router = renderRoute('/')
   const dialog = document.querySelector('dialog')!
@@ -67,11 +67,12 @@ it('lists the four roles and links only the available sign-in routes', async () 
   await user.click(trigger)
   expect(screen.getByRole('dialog', { name: 'Sign in' })).toBe(dialog)
   expect(dialog.querySelectorAll('.signin-option')).toHaveLength(4)
-  expect(dialog.querySelectorAll('a.signin-option')).toHaveLength(2)
+  expect(dialog.querySelectorAll('a.signin-option')).toHaveLength(4)
   expect(dialog.querySelector('.signin-create')).toHaveAttribute('href', '/create-account')
   expect(screen.getByText('Parent', { selector: 'dialog strong' })).toBeInTheDocument()
   expect(screen.getByText('Driver', { selector: 'dialog strong' })).toBeInTheDocument()
-  expect(screen.getAllByText('Sign-in not available in this preview')).toHaveLength(2)
+  expect(dialog.querySelector('a[href="/parent/login"]')).toHaveAccessibleName('Parent')
+  expect(dialog.querySelector('a[href="/driver/login"]')).toHaveAccessibleName('Driver')
   const staff = dialog.querySelector('a[href="/staff/login"]')
   expect(staff).toHaveAccessibleName('Admin')
   await user.click(staff!)
@@ -80,6 +81,8 @@ it('lists the four roles and links only the available sign-in routes', async () 
 
 it.each([
   ['Student', '/activate', '/api/v1/auth/activate', '/login'],
+  ['Parent', '/parent/activate', '/api/v1/portal/auth/parent/activate', '/parent/login'],
+  ['Driver', '/driver/activate', '/api/v1/portal/auth/driver/activate', '/driver/login'],
   ['Admin', '/staff/activate', '/api/v1/staff/auth/activate', '/staff/login'],
 ])('creates a %s account only with the existing activation endpoint', async (role, activation, endpoint, login) => {
   const request = vi.spyOn(window, 'fetch').mockImplementation(async (url) => {
@@ -161,4 +164,17 @@ it('starts an Admin invitation with the correct account type and no additional s
   expect(screen.getByLabelText('Account type')).toHaveValue('admin')
   expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/staff/login')
   expect(screen.getByRole('heading', { name: 'Create account' })).toHaveFocus()
+})
+
+it.each(['Parent', 'Driver'])('opens %s sign in and preselects the correct invite type', async role => {
+  const user = userEvent.setup()
+  const router = renderRoute('/login')
+  await user.click(screen.getByRole('link', { name: role + ' sign in' }))
+  expect(screen.getByRole('heading', { name: role + ' sign in' })).toHaveFocus()
+  expect(screen.getByLabelText('Email address')).toBeInTheDocument()
+  expect(screen.getByLabelText('Password')).toBeInTheDocument()
+  await user.click(screen.getByRole('link', { name: 'Create account' }))
+  expect(router.state.location.pathname).toBe('/create-account')
+  expect(screen.getByLabelText('Account type')).toHaveValue(role.toLowerCase())
+  expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/' + role.toLowerCase() + '/login')
 })
