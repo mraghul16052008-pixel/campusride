@@ -5,7 +5,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '../../shared/ui/Button'
 import { Input } from '../../shared/ui/Input'
 import { Alert } from '../../shared/ui/Alert'
-import { ApiError, authApi, staffApi } from './authApi'
+import { ApiError, authApi, staffApi, portalApi } from './authApi'
+import { accessRoles, readAccessRole, type AccessRole } from './accessRoles'
 import { useAuth } from './authContext'
 function message(e: unknown) { if (e instanceof ApiError && e.status === 429) return 'Too many attempts. Please wait a minute and try again.'; if (e instanceof ApiError && e.status === 401) return 'Unable to sign in with those details.'; if (e instanceof ApiError && e.status === 400) return 'This link is invalid or expired, or the password is not valid.'; return 'Something went wrong. Please check your connection and try again.' }
 export function LoginPage() {
@@ -38,29 +39,29 @@ function readInvite(value: string, activationPath: string) {
 
 export function CreateAccountPage() {
  const { search } = useLocation()
- const [portal, setPortal] = useState<'student' | 'admin'>(() => new URLSearchParams(search).get('role') === 'admin' ? 'admin' : 'student')
+ const [portal, setPortal] = useState<AccessRole>(() => readAccessRole(new URLSearchParams(search).get('role')))
  const [invite, setInvite] = useState('')
  const [password, setPassword] = useState('')
  const [confirm, setConfirm] = useState('')
  const [error, setError] = useState('')
  const [busy, setBusy] = useState(false)
  const [done, setDone] = useState(false)
- const login = portal === 'student' ? '/login' : '/staff/login'
+ const login = accessRoles[portal].login
  async function submit(event: FormEvent) {
   event.preventDefault()
   if (busy || done) return
-  const token = readInvite(invite, portal === 'student' ? '/activate' : '/staff/activate')
+  const token = readInvite(invite, accessRoles[portal].activate)
   if (!token) { setError('Enter a valid college invite code or activation link for this account.'); return }
   if (password !== confirm) { setError('Passwords do not match.'); return }
   setError('')
   setBusy(true)
   try {
-   await (portal === 'student' ? authApi.activate(token, password) : staffApi.activate(token, password))
+   await (portal === 'student' ? authApi.activate(token, password) : portal === 'admin' ? staffApi.activate(token, password) : portalApi.activate(portal, token, password))
    setInvite(''); setPassword(''); setConfirm(''); setDone(true)
   } catch (err) { setError(message(err)) }
   finally { setBusy(false) }
  }
- return <SignInFrame title="Create account" description="Use an invite from your college transport office to set up your CampusRide account.">
+ return <SignInFrame title="Create account" description="Choose your role and use the invite issued by your college. A role can’t be changed using another role’s invite.">
   {done ? <>
    <Alert variant="success" title="Account ready">You can now sign in with your college account.</Alert>
    <Link to={login} className="public-recovery mt-3">Go to sign in</Link>
@@ -69,15 +70,15 @@ export function CreateAccountPage() {
    <label className="grid gap-1.5 text-sm font-semibold">
     Account type
     <select value={portal} disabled={busy} className="rounded-lg border border-line bg-panel p-2.5" onChange={event => {
-     setPortal(event.target.value === 'admin' ? 'admin' : 'student')
+     setPortal(readAccessRole(event.target.value))
      setInvite(''); setPassword(''); setConfirm(''); setError('')
-    }}><option value="student">Student</option><option value="admin">Admin</option></select>
+    }}>{Object.entries(accessRoles).map(([key, info]) => <option key={key} value={key}>{info.title}</option>)}</select>
    </label>
    <Input label="College invite" autoComplete="off" spellCheck={false} autoCapitalize="none" type="password" required maxLength={2048} value={invite} onChange={event => setInvite(event.target.value)} hint="Paste your invite code or activation link."/>
    <Input label="New password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required value={password} onChange={event => setPassword(event.target.value)} hint="Use at least 12 characters."/>
    <Input label="Confirm password" type="password" autoComplete="new-password" minLength={12} maxLength={1024} required value={confirm} onChange={event => setConfirm(event.target.value)}/>
    <Button type="submit" disabled={busy}>{busy ? 'Setting up…' : 'Create account'}</Button>
-   <p className="text-sm leading-6 text-muted">Parent and Driver accounts aren’t available yet. If you don’t have an invite, ask your college transport office.</p>
+   <p className="text-sm leading-6 text-muted">No invite? Contact your college transport office. Admin accounts can only be activated with an Admin invite.</p>
    <Link to={login} className="public-recovery">Back to sign in</Link>
   </form>}
  </SignInFrame>
