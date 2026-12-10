@@ -102,7 +102,7 @@
 .cr-auth-card .action-primary:hover:enabled { background: #0056b4; }
 .cr-auth-card .action-primary:active:enabled { transform: scale(.985); }
 .cr-auth-card .public-recovery { color: #075eb8; }
-.cr-auth-switch { margin-top: 8px; border-top: 1px solid #e3e8ef; padding-top: 8px; }
+
 .cr-auth-footer {
   width: min(1060px, calc(100% - 48px)); display: flex; flex-wrap: wrap; gap: 4px 20px;
   align-items: center; justify-content: space-between; margin: 0 auto; padding: 2px 0 14px;
@@ -138,17 +138,68 @@
   .cr-auth-bar { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
-.cr-auth-switch-label {
-  display: block; margin: 4px 0 8px; font-size: .75rem; font-weight: 640; color: var(--auth-muted);
+/* Native-feeling grouped controls: one moving selection surface. */
+.cr-auth-switch { margin: 0 0 23px; }
+.cr-auth-switch-label, .cr-auth-invite-roles legend {
+  display: block; margin: 0 0 7px; font-size: .8125rem; font-weight: 660; color: #41516a;
 }
-.cr-auth-role-links {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px;
-  padding: 3px; border-radius: 16px; background: #edf1f7; border: 1px solid #e7ebf2;
+.cr-auth-invite-roles { border: 0; margin: 0; padding: 0; min-width: 0; }
+.cr-auth-segments {
+  --segment-inset: 4px;
+  --segment-width: calc((100% - 2 * var(--segment-inset)) / 4);
+  --spring: cubic-bezier(.22,.85,.32,1);
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  position: relative; isolation: isolate; padding: var(--segment-inset);
+  border-radius: 15px; background: #edf1f7; border: 1px solid #e5eaf2;
+  box-shadow: inset 0 1px 3px #243f6510;
 }
-.cr-auth-role-chip {
-  display: flex; justify-content: center; align-items: center; gap: 3px; min-height: 44px;
-  font-size: .78rem; font-weight: 650; border-radius: 12px; color: #374961;
+.cr-auth-slider {
+  position: absolute; pointer-events: none; z-index: -1;
+  top: var(--segment-inset); bottom: var(--segment-inset); left: var(--segment-inset);
+  width: var(--segment-width); border-radius: 11px; background: linear-gradient(#fff, #fafcff);
+  box-shadow: inset 0 0 0 1px #fff, 0 1px 3px #20304d24, 0 4px 10px #25365513;
+  transform: translateX(calc(100% * var(--account-segment, 0)));
+  transition: transform 260ms var(--spring);
 }
-.cr-auth-role-chip[aria-current] { background: white; color: #075eb8; box-shadow: 0 1px 5px #20304d20; }
-a.cr-auth-role-chip:hover { background: #ffffffb0; }
-@media (max-width: 420px) { .cr-auth-role-chip svg { display: none; } }
+.cr-auth-role-links .cr-auth-slider {
+  animation: cr-auth-slide-selection 300ms var(--spring) both;
+}
+.cr-auth-role-chip, .cr-auth-segment-option {
+  display: grid; place-items: center; position: relative; min-width: 0; min-height: 44px;
+  padding-inline: 1px; border-radius: 11px; font-size: .8125rem; font-weight: 660; color: #374961;
+}
+.cr-auth-role-chip[aria-current], .cr-auth-segment-option:has(:checked) { color: #075eb8; }
+.cr-auth-segment-option { cursor: pointer; }
+.cr-auth-invite-roles:disabled .cr-auth-segment-option { cursor: default; }
+.cr-auth-role-chip:hover:not([aria-current]),
+.cr-auth-invite-roles:not(:disabled) .cr-auth-segment-option:hover:not(:has(:checked)) { background: #ffffff65; }
+.cr-auth-segment-option:has(input:focus-visible) { outline: 2px solid #0065ce; outline-offset: 1px; z-index: 1; }
+.cr-auth-password-toggle {
+  position: absolute; top: 50%; right: 3px; transform: translateY(-50%);
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border-radius: 10px; color: #4a5e78;
+}
+.cr-auth-password-toggle:hover { color: #075eb8; background: #e6effa; }
+.cr-auth-card .relative:has(> .cr-auth-password-toggle) > .text-field { padding-inline-end: 50px; }
+.cr-auth-grid[data-motion-direction="1"] { --auth-enter-x: 12px; }
+.cr-auth-grid[data-motion-direction="-1"] { --auth-enter-x: -12px; }
+.cr-auth-grid[data-motion-direction] :is(.cr-auth-art,.cr-auth-route,.cr-auth-card) { animation: none; }
+.cr-auth-grid[data-motion-direction] .cr-auth-content { animation: cr-auth-glide 285ms cubic-bezier(.2,.78,.25,1) both; }
+@keyframes cr-auth-slide-selection {
+  from { transform: translateX(calc(100% * var(--account-from, var(--account-segment, 0)))); }
+  to { transform: translateX(calc(100% * var(--account-segment, 0))); }
+}
+@keyframes cr-auth-glide {
+  from { opacity: .75; transform: translateX(var(--auth-enter-x, 0px)); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@media (max-width: 360px) {
+  .cr-auth-role-chip, .cr-auth-segment-option { font-size: .75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cr-auth-shell :is(.cr-auth-role-links .cr-auth-slider, .cr-auth-grid[data-motion-direction] .cr-auth-content) { animation: none; }
+}
+[data-reduce-motion] .cr-auth-shell :is(.cr-auth-role-links .cr-auth-slider, .cr-auth-grid[data-motion-direction] .cr-auth-content) { animation: none; }
+@media (forced-colors: active) {
+  .cr-auth-role-chip[aria-current], .cr-auth-segment-option:has(:checked) { outline: 1px solid Highlight; color: LinkText; }
+}
