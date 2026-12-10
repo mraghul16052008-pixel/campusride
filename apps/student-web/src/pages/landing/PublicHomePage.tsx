@@ -1,9 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigationType } from 'react-router-dom'
 import { ArrowRight, BusFront, ChevronDown, Clock3, KeyRound, LifeBuoy, MapPin, Smartphone, TicketCheck } from 'lucide-react'
 import { startLandingMotion } from './landingMotion'
 import heroPoster from './shuttle-start.svg'
 import nextRidePreview from './student-next-ride-preview.svg'
+import { AccessMotionLink } from '../../features/auth/AccessMotionLink'
+import { readAccessMotion } from '../../features/auth/accessRoles'
 import { SignInChooser } from './SignInChooser'
 import './landing.css'
 import './liquidGlass.css'
@@ -45,7 +47,7 @@ function HeroChapter({ openSignIn }: { openSignIn: OpenSignIn }) {
 <path d="M6 18 18 6M9 6h9v9" />
 </svg>
 </button>
-<Link className="text" to="/create-account">Create account</Link>
+<AccessMotionLink className="text" to="/create-account">Create account</AccessMotionLink>
 <a className="text" href="#journey">How it works ↓</a>
 </div>
 </div>
@@ -377,12 +379,12 @@ function ArrivalChapter({ openSignIn }: { openSignIn: OpenSignIn }) {
 <div className="landing-access-option" data-chapter-enter="detail">
 <span className="landing-action-icon"><TicketCheck aria-hidden="true" /></span>
 <div><h3>Have a college invite?</h3><p>Set up your account with it.</p></div>
-<Link className="subbtn" to="/create-account">Create account</Link>
+<AccessMotionLink className="subbtn" to="/create-account">Create account</AccessMotionLink>
 </div>
 </div>
 <div className="landing-access-links">
-<Link to="/login">Student sign in</Link>
-<Link to="/staff/login">Admin sign in</Link>
+<AccessMotionLink to="/login">Student sign in</AccessMotionLink>
+<AccessMotionLink to="/staff/login">Admin sign in</AccessMotionLink>
 </div>
 <p className="landing-access-help"><LifeBuoy size={17} aria-hidden="true" /><span>No invite? Ask your college transport office. <Link to="/support">Get account help</Link></span></p>
 </div>
@@ -448,6 +450,12 @@ function MobileChapter() {
 }
 
 export function PublicHomePage() {
+  const location = useLocation()
+  const navigation = useNavigationType()
+  const landingArrival = navigation !== 'POP' && readAccessMotion(location.state) === 'back'
+  useLayoutEffect(() => {
+    if (landingArrival && window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [landingArrival])
   const root = useRef<HTMLDivElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const opener = useRef<HTMLButtonElement | null>(null)
@@ -476,7 +484,7 @@ export function PublicHomePage() {
     return () => observer.disconnect()
   }, [])
   return (
-    <div id="top" className="cr-landing min-h-screen" ref={root}>
+    <div id="top" className="cr-landing min-h-screen" data-access-return={landingArrival || undefined} ref={root}>
       <a className="skip" href="#main-content">Skip to main content</a>
 <header className="navshell">
 <nav className="wrap flex items-center" aria-label="Main">

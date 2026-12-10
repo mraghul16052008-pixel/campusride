@@ -1,3 +1,4 @@
+import { AccessMotionLink } from './AccessMotionLink'
 import { AccountPassword } from './AccountPassword'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
@@ -41,7 +42,7 @@ export function PortalLoginPage({ role }: { role: PortalRole }) {
       <Button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
       <div className="flex flex-wrap justify-between gap-x-4">
         <Link className="public-recovery" to="/support">Get account help</Link>
-        <Link className="public-recovery" to={createAccountHref(role)}>Create account</Link>
+        <AccessMotionLink className="public-recovery" to={createAccountHref(role)}>Create account</AccessMotionLink>
       </div>
     </form>
   </SignInFrame>

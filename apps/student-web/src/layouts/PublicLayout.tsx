@@ -3,6 +3,7 @@ import '../styles/account-access.css'
 import { ArrowLeft } from 'lucide-react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { AppearanceControl } from '../features/appearance/AppearanceControl'
+import { AccessMotionLink } from '../features/auth/AccessMotionLink'
 import { Brand } from '../shared/ui/Brand'
 
 const accessPaths = new Set([
@@ -22,13 +23,13 @@ export function PublicLayout({ home = false, mainId = 'main-content' }: { home?:
       <header className="cr-auth-header">
         <div className="cr-auth-bar">
           <Brand />
-          {signingIn ? <Link className="cr-auth-home" to="/"><ArrowLeft size={16} aria-hidden="true" /> Back to home</Link> : <AppearanceControl />}
+          <AccessMotionLink className="cr-auth-home" to="/" direction="back"><ArrowLeft size={16} aria-hidden="true" /> Back to landing</AccessMotionLink>
         </div>
       </header>
       <main id={mainId} tabIndex={-1} className="cr-auth-main"><Outlet /></main>
       <footer className="cr-auth-footer">
         <span>CampusRide</span>
-        <nav aria-label="Account resources"><Link to="/support">Help</Link><Link to="/privacy">Privacy</Link></nav>
+        <nav aria-label="Account resources"><Link to="/support">Help</Link><Link to="/privacy">Privacy</Link>{!signingIn && <AppearanceControl />}</nav>
       </footer>
     </div>
   )
