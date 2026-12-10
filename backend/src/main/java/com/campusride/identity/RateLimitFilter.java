@@ -11,7 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 public class RateLimitFilter extends OncePerRequestFilter {
-    private static final Set<String> PATHS = Set.of("/api/v1/auth/login", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password", "/api/v1/auth/activate", "/api/v1/staff/auth/login", "/api/v1/staff/auth/forgot-password", "/api/v1/staff/auth/reset-password", "/api/v1/staff/auth/activate");
+    private static final Set<String> PATHS = Set.of("/api/v1/auth/login", "/api/v1/auth/forgot-password", "/api/v1/auth/reset-password", "/api/v1/auth/activate", "/api/v1/staff/auth/login", "/api/v1/staff/auth/forgot-password", "/api/v1/staff/auth/reset-password", "/api/v1/staff/auth/activate", "/api/v1/portal/auth/parent/login", "/api/v1/portal/auth/parent/activate", "/api/v1/portal/auth/driver/login", "/api/v1/portal/auth/driver/activate");
     private final Map<String, Bucket> buckets = new HashMap<>();
     private final Clock clock = Clock.systemUTC();
     private record Bucket(long start, int count) {}
