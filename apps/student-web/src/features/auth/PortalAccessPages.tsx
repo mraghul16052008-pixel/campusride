@@ -1,3 +1,4 @@
+import { AccountPassword } from './AccountPassword'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { SignInFrame } from '../../layouts/SignInFrame'
@@ -36,7 +37,7 @@ export function PortalLoginPage({ role }: { role: PortalRole }) {
     <form onSubmit={submit} className="public-sign-in-form">
       {error && <div role="alert"><Alert title="Sign-in unsuccessful" variant="error">{error}</Alert></div>}
       <Input label="Email address" type="email" autoComplete="username" maxLength={254} required value={email} onChange={event => setEmail(event.target.value)} />
-      <Input label="Password" type="password" autoComplete="current-password" maxLength={1024} required value={password} onChange={event => setPassword(event.target.value)} />
+      <AccountPassword label="Password" autoComplete="current-password" maxLength={1024} required value={password} onChange={event => setPassword(event.target.value)} />
       <Button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
       <div className="flex flex-wrap justify-between gap-x-4">
         <Link className="public-recovery" to="/support">Get account help</Link>
