@@ -13,4 +13,9 @@ export function readAccessRole(value: string | null): AccessRole {
 export const createAccountHref = (role: AccessRole) => '/create-account?role=' + role
 
 export const accessOrder = ['student', 'parent', 'driver', 'admin'] as const
-export const accountNavigation = (role: AccessRole) => ({ accountFrom: role })
+
+export type AccessDirection = 'forward' | 'back' | 'role'
+export function readAccessMotion(state: unknown): AccessDirection | undefined {
+  const value = (state as { accessMotion?: unknown } | null)?.accessMotion
+  return value === 'forward' || value === 'back' || value === 'role' ? value : undefined
+}
