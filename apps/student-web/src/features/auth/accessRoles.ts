@@ -11,3 +11,6 @@ export function readAccessRole(value: string | null): AccessRole {
   return value === 'parent' || value === 'driver' || value === 'admin' ? value : 'student'
 }
 export const createAccountHref = (role: AccessRole) => '/create-account?role=' + role
+
+export const accessOrder = ['student', 'parent', 'driver', 'admin'] as const
+export const accountNavigation = (role: AccessRole) => ({ accountFrom: role })
