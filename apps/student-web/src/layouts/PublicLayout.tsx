@@ -6,7 +6,7 @@ import { AppearanceControl } from '../features/appearance/AppearanceControl'
 import { Brand } from '../shared/ui/Brand'
 
 const accessPaths = new Set([
-  '/login', '/staff/login', '/create-account',
+  '/login', '/staff/login', '/parent/login', '/driver/login', '/parent', '/driver', '/create-account',
   '/forgot-password', '/reset-password', '/activate',
   '/staff/forgot-password', '/staff/reset-password', '/staff/activate',
 ])
@@ -15,7 +15,7 @@ export function PublicLayout({ home = false, mainId = 'main-content' }: { home?:
   const { pathname } = useLocation()
   const path = pathname.toLowerCase().replace(/\/+$/, '')
   const access = accessPaths.has(path)
-  const signingIn = path === '/login' || path === '/staff/login'
+  const signingIn = path.endsWith('/login')
   if (access) return (
     <div className="public-white cr-auth-shell" data-theme="light">
       <a href={`#${mainId}`} className="skip-link">Skip to main content</a>
