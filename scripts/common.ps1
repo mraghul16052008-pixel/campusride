@@ -41,8 +41,8 @@ function Test-Health([switch]$BackendOnly) {
     try {
         if ((Invoke-RestMethod 'http://127.0.0.1:8080/actuator/health' -TimeoutSec 3).status -ne 'UP') { return $false }
         if ($BackendOnly) { return $true }
-        $response = Invoke-WebRequest 'http://localhost:5173/api/v1/system/status' -UseBasicParsing -TimeoutSec 3
-        return ($response.StatusCode -eq 200 -and $response.Headers['Content-Type'] -match 'application/json')
+        $response = Invoke-RestMethod 'http://localhost:5173/api/v1/system/status' -TimeoutSec 3
+        return ($response.service -ceq 'CampusRide' -and $response.status -ceq 'UP')
     } catch { return $false }
 }
 function Wait-Health($process, [switch]$BackendOnly) {
