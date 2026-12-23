@@ -6,11 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:preview": "node scripts/require-preview.mjs && npm run build",
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:preview": "node --test scripts/staging-proxy.check.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.1",

@@ -33,6 +33,7 @@ jobs:
           npm run lint
           npm run build
           npm test
+          npm run test:preview
       - name: Test backend with fresh PostgreSQL (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
