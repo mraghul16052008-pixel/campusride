@@ -17,10 +17,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.annotation.DirtiesContext;
 import static org.assertj.core.api.Assertions.*;
 
 @org.springframework.context.annotation.Import(com.campusride.testing.PostgresTestSupport.class)
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
+// Keep other HTTP test classes from exhausting this lifecycle's real loopback login quota.
+@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_CLASS)
 class IdentityIntegrationTest {
  @LocalServerPort int port;
  @Autowired @org.springframework.beans.factory.annotation.Qualifier("fixtureJdbc") JdbcTemplate jdbc;
