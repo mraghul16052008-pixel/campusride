@@ -1,10 +1,14 @@
-# CampusRide — local student portal
+# CampusRide
 
 CampusRide provides a locally developed student portal for official college buses. Students can view college-controlled assignments, routes and **planned** schedules, a short-lived digital pass, notices, fee status, complaints, feedback, lost reports, and their read-only profile. Schedules do not establish that a trip is operating. The QR pass is not proof of boarding; Attendance History remains unavailable until trusted trip and authorized scanner data exist. Fee status is informational and payments occur outside CampusRide. Complaint and Lost & Found office updates are fictional local demonstrations, not a real staffed service.
 
 This setup is for local development with fictional data, not production deployment. It has no live GPS, production email delivery, scanner, attendance, online payments, or operational staff-management interface.
 
 ## Local prerequisites and startup
+
+On Windows, follow the [PowerShell setup and verification guide](docs/windows-development.md). It covers native Java 21, Node.js 24, PostgreSQL 18 and Chrome, as well as isolated test databases, recovery tools and startup logs.
+
+The application uses a React/Vite portal and a modular Spring Boot backend with PostgreSQL and Flyway. The portal is under `apps/student-web`, the backend and migrations are under `backend`, and restricted database bootstrap scripts are under `tools/database`. The [trip API contract](docs/phase-2.23-trip-api.md) documents the operational endpoints. See the [production roadmap](docs/modernization.md) for the remaining work before a college deployment.
 
 Install Java 21, Node.js 24/npm, PostgreSQL with the `btree_gist` extension available, and use a **dedicated fictional database** named `campusride_demo_...`. Use a separate isolated database for tests: tests write fictional records. Never use real student data. The local identity setup in [Phase 2.3 local development](docs/phase-2.3-local-development.md) explains database creation, fictional account activation and the private outbox.
 

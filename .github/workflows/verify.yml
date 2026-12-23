@@ -1,0 +1,43 @@
+name: Verify CampusRide
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/student-web/package-lock.json
+      - name: Build and test frontend
+        working-directory: apps/student-web
+        shell: bash
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+          npm test
+      - name: Test backend with fresh PostgreSQL (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/verify-postgres.ps1 -PostgresBin $env:PGBIN
+      - name: Test backend with fresh PostgreSQL (Linux)
+        if: runner.os == 'Linux'
+        shell: pwsh
+        run: ./scripts/verify-postgres.ps1 -PostgresBin (pg_config --bindir)
