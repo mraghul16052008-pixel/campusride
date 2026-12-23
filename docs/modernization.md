@@ -12,4 +12,7 @@ The base branch already provides database-backed student accounts, student assig
 | 6. Production communication | Identity lifecycle, approved mail provider and transport events | Deliver real activation, recovery, delay and emergency notifications with scoped recipients, bounded retries, delivery monitoring, and redaction. Verify that tokens remain single use and out of operational logs. |
 | 7. Production deployment | Prior phase gates and college approval | Verify separate staging and production hosting, HTTPS and managed secrets, monitoring and error reporting, load and security tests, backup restoration, and a rehearsed rollback and disaster recovery plan. |
 
+
+The [frontend recovery](frontend-recovery.md) is a release gate before starting new institution work. Deliver a protected, isolated staging preview and review the screenshots against the approved deployment. Parent and driver account routes expose service availability until institution-scoped identity and authorization are implemented. Validate an official privacy policy, public canonical hostname and public indexing configuration before opening production traffic.
+
 The current local configuration uses loopback services, fictional data, local credential delivery and single-process session state. It does not yet provide a production deployment profile, live GPS or ETA, authenticated real-time subscriptions, an emergency dispatch workflow, or production boarding evidence.

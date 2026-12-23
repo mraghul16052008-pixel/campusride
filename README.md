@@ -6,6 +6,8 @@ This setup is for local development with fictional data, not production deployme
 
 ## Local prerequisites and startup
 
+The [frontend recovery notes](docs/frontend-recovery.md) record the approved source and Windows startup procedure. The [API compatibility matrix](docs/frontend-api-compatibility.md) tracks backend support for each recovered screen, and the [performance report](docs/performance-optimization.md) records measured verification.
+
 On Windows, follow the [PowerShell setup and verification guide](docs/windows-development.md). It covers native Java 21, Node.js 24, PostgreSQL 18 and Chrome, as well as isolated test databases, recovery tools and startup logs.
 
 The application uses a React/Vite portal and a modular Spring Boot backend with PostgreSQL and Flyway. The portal is under `apps/student-web`, the backend and migrations are under `backend`, and restricted database bootstrap scripts are under `tools/database`. The [trip API contract](docs/phase-2.23-trip-api.md) documents the operational endpoints. See the [production roadmap](docs/modernization.md) for the remaining work before a college deployment.
