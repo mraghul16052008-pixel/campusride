@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { buildCoach } from './coach'
 
-export type HeroScene = { setProgress: (progress: number) => void; dispose: () => void }
+export type HeroScene = { setActive: (active: boolean) => void; setProgress: (progress: number) => void; dispose: () => void }
 
 export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroScene | undefined {
   const canvas = document.createElement('canvas')
@@ -118,19 +118,20 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
   const coachShadow=decal(3.4,1.74)
   const coach=buildCoach()
   stage.add(coach)
-  let frame=0, stopped = false, lastProgress = -1, width=0,height=0
+  let frame=0, stopped = false, active = true, lastProgress = -1, width=0,height=0
   const point = new THREE.Vector3()
+  const tangent = new THREE.Vector3()
   const up = new THREE.Vector3(0,1,0)
   const ease = (n: number) => n * n * (3 - 2 * n)
   let ratio = 1.5
   function draw(){
     frame=0
-    if(stopped||!width||!height)return
+    if(stopped||!active||!width||!height)return
     const p = THREE.MathUtils.clamp(lastProgress, 0, 1)
     const travel = ease(p)
     const at = .03 + .94 * travel
     lane.getPointAt(at, point)
-    const tangent = lane.getTangentAt(at)
+    lane.getTangentAt(at, tangent)
     // Match the original scroll study: a side-to-side orbit, gentle rise and a drawn route.
     // Animate the sealed coach in the scene rather than swapping image frames.
     const yaw = THREE.MathUtils.lerp(.28, -.46, travel)
@@ -152,7 +153,7 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
     coachShadow.rotation.z=coach.rotation.y
     renderer.render(stage,camera)
   }
-  const schedule = () => { if(!frame && !stopped)frame=requestAnimationFrame(draw) }
+  const schedule = () => { if(!frame && !stopped && active)frame=requestAnimationFrame(draw) }
   function resize(){
     const w=host.clientWidth,h=host.clientHeight
     if(!w||!h||(w===width&&h===height))return
@@ -170,6 +171,12 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
   host.appendChild(canvas)
   resize()
   return {
+    setActive(value) {
+      if (active === value) return
+      active = value
+      if (active) schedule()
+      else if (frame) { cancelAnimationFrame(frame); frame = 0 }
+    },
     setProgress(progress){
       if (Math.abs(lastProgress-progress)<.0007 && progress!==0 && progress!==1) return
       if (lastProgress===progress) return

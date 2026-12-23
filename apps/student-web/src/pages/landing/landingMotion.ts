@@ -38,11 +38,12 @@ function soft(key:string | object,target:number){
   motionValues.set(key,x);hasMotionTail=true;return x;
 }
 const roleTrack=one('.role-track'), roleLayout=one('.roles-layout'), roleCards=Array.from(one('.role-cards').querySelectorAll<HTMLElement>('.role-card')), roleMarkers=Array.from(one('.role-index').querySelectorAll<HTMLElement>('li'));
-let heroPin=0, heroTravel=1, heroIsPinned=false;
+let navHeight=0, heroPin=0, heroTravel=1, heroIsPinned=false;
 const phone=matchMedia('(max-width:600px)');let roleMode=false, roleStep=1, rolePin=0, roleActive=-1;
 function measureLayout(){
   const viewportHeight=document.documentElement.clientHeight || innerHeight;
-  setStyle(root,'--landing-nav-height',nav.offsetHeight+'px');
+  navHeight=nav.offsetHeight;
+  setStyle(root,'--landing-nav-height',navHeight+'px');
   // An oversized hero should scroll normally rather than stick behind the nav.
   scene.classList.remove('scene-unpinned');
   heroPin=parseFloat(getComputedStyle(sticky).top)||0;
@@ -74,15 +75,14 @@ function cardDetails(card:HTMLElement,p:number){
   setStyle(card,'--role-copy-y',((1-copy)*10)+'px');
   setStyle(card,'--role-ink',.24+.76*ink);
 }
-function paintRoles(){
+function paintRoles(trackTop:number, positions:number[]){
   if(!roleMode){
     if(reduced.matches)return;
     const start=innerHeight*.92, travel=innerHeight*.34;
-    const positions=roleCards.map(card=>card.getBoundingClientRect().top);
     roleCards.forEach((card,i)=>cardDetails(card,soft(card,clamp((start-positions[i])/travel))));
     return;
   }
-  const t=soft('roles',clamp((rolePin-roleTrack.getBoundingClientRect().top)/roleStep,0,3.3));
+  const t=soft('roles',clamp((rolePin-trackTop)/roleStep,0,3.3));
   // Each card rests fully readable, then changes only over a short part of the scroll.
   const phase=Math.floor(t), within=t-phase;
   const mix=clamp((within-.65)/.34);
@@ -115,18 +115,17 @@ function paintRoles(){
 const atlasCards=[...root.querySelectorAll<HTMLElement>('.atlas-step')], atlasVisual=one('.atlas-visual'), atlasShuttle=one<SVGGElement>('#atlas-shuttle');
 const atlasPins=[...root.querySelectorAll<SVGGElement>('.atlas-pin')], atlasLabels=['Pickup stop','On the route','Campus stop'];
 const tripStrip=one('.trip-progress'), tripStages=[...tripStrip.children];
+const atlasLabel=one('#atlas-label'), phaseLabel=one('#phase');
+const supportNote=one('.support-note'), supportIntro=one('.support-intro');
 const atlasLen=atlasRoute.getTotalLength(), middle={x:335,y:174};
 let midAtlas=.5,best=Infinity, atlasLast=-1,atlasWasMotion:boolean|null=null;
 for(let j=0;j<=200;j++){
  const p=atlasRoute.getPointAtLength(atlasLen*j/200), d=(p.x-middle.x)**2+(p.y-middle.y)**2;
  if(d<best){best=d;midAtlas=j/200;}
 }
-function paintAtlas(){
- const h=innerHeight;
+function paintAtlas(h:number, visualTop:number, tops:number[], supportTop:number){
  const narrow=innerWidth<=690, motion=!reduced.matches;
- const bounds=atlasVisual.getBoundingClientRect();
  const guide=narrow?h*.72:h*.58;
- const tops=atlasCards.map(e=>e.getBoundingClientRect().top);
  let a=tops[1]>guide?clamp((guide-tops[0])/Math.max(1,tops[1]-tops[0])):1+clamp((guide-tops[1])/Math.max(1,tops[2]-tops[1]));
  a=soft('atlas',a);
  const ease=easeMotion;
@@ -139,33 +138,46 @@ function paintAtlas(){
  setStyle(tripStrip,'--p',motion?a/2:1);
  atlasShuttle.setAttribute('transform','translate('+pt.x+' '+pt.y+') rotate('+angle+')');
  setStyle(atlasShuttle,'opacity',motion?1:0);
- setStyle(atlasVisual,'--atlas-in',motion?ease(clamp((h*.93-bounds.top)/(h*.44))):1);
+ setStyle(atlasVisual,'--atlas-in',motion?ease(clamp((h*.93-visualTop)/(h*.44))):1);
  if(phase!==atlasLast||motion!==atlasWasMotion){
    atlasCards.forEach((e,i)=>e.classList.toggle('is-active',i===phase&&motion));
    atlasPins.forEach((e,i)=>e.classList.toggle('is-active',i===phase&&motion));
-   one('#atlas-label').textContent=motion?atlasLabels[phase]:'Pickup to campus';
+   atlasLabel.textContent=motion?atlasLabels[phase]:'Pickup to campus';
    tripStages.forEach((e,i)=>e.toggleAttribute('data-active',i===phase&&motion));
    atlasLast=phase;atlasWasMotion=motion;
  }
  atlasCards.forEach((e,i)=>setStyle(e,'--card-in',motion?ease(clamp((h*.96-tops[i])/(h*.25))):1));
- const note=one('.support-note');
- setStyle(note,'--support-in',motion?ease(clamp((h*.97-one('.support-intro').getBoundingClientRect().top)/(h*.45))):1);
+ setStyle(supportNote,'--support-in',motion?ease(clamp((h*.97-supportTop)/(h*.45))):1);
 }
 
-function paint(now=performance.now()){raf=0;const h=window.innerHeight;startMotion(now,h);paintRoles();paintAtlas();const vis=(e:Element)=>clamp((h*.96-e.getBoundingClientRect().top)/(h*.6));const sr=scene.getBoundingClientRect();const sc=soft('hero',reduced.matches?1:clamp(((heroIsPinned?heroPin:nav.offsetHeight)-sr.top)/heroTravel));
-const compact=innerWidth<=600;const ease=easeMotion;const gate=reduced.matches?0:ease(soft('hero-out',clamp((h*.97-bridges[0].el.getBoundingClientRect().top)/(h*.50))));
+function paint(now=performance.now()){
+raf=0;
+const h=window.innerHeight, compact=innerWidth<=600, still=reduced.matches;
+const top=(element:Element)=>element.getBoundingClientRect().top;
+// Read geometry before updating CSS variables or transforms for this frame.
+const roleTop=top(roleTrack), roleTops=roleMode||still?[]:roleCards.map(top);
+const atlasTop=top(atlasVisual), atlasTops=atlasCards.map(top), supportTop=top(supportIntro);
+const sceneTop=top(scene), bridgeTops=still?[]:bridges.map(({el})=>top(el));
+const arrivalTop=still?0:top(last), faqTops=still?[]:faqItems.map(top), revealTops=still?[]:rev.map(top);
+const pageTravel=Math.max(1,document.documentElement.scrollHeight-h);
+startMotion(now,h);
+paintRoles(roleTop,roleTops);
+paintAtlas(h,atlasTop,atlasTops,supportTop);
+const sc=soft('hero',still?1:clamp(((heroIsPinned?heroPin:navHeight)-sceneTop)/heroTravel));
+const ease=easeMotion;
+const gate=still?0:ease(soft('hero-out',clamp((h*.97-bridgeTops[0])/(h*.50))));
 setStyle(scene,'--out-x',(compact?4:24)*gate+'px');setStyle(scene,'--out-y',-26*gate+'px');setStyle(scene,'--out-r',21*gate+'deg');setStyle(scene,'--out-s',1-.19*gate);setStyle(scene,'--out-o',1-.52*gate);setStyle(scene,'--hero-y',-25*gate+'px');
-for(const o of bridges){const g=reduced.matches?1:ease(soft(o,clamp((h*.89-o.el.getBoundingClientRect().top)/(h*.50))));if(g===o.progress)continue;o.progress=g;const tip=o.base.getPointAtLength(g*o.length), loc=o.base.getPointAtLength((.035+.93*g)*o.length);const pts=o.samples.slice(0,1+Math.floor(g*80));o.path.setAttribute('d','M '+pts.map(q=>q.x+' '+q.y).join(' L ')+' L '+tip.x+' '+tip.y);setStyle(o.el,'--seam',g);o.marker.style.left=(loc.x/10)+'%';o.marker.style.top=(loc.y/1.6)+'%';setStyle(o.el,'--label-y',(1-g)*11+'px');setStyle(o.el,'--label-o',.65+.35*g)}
+for(const [i,o] of bridges.entries()){const g=still?1:ease(soft(o,clamp((h*.89-bridgeTops[i])/(h*.50))));if(g===o.progress)continue;o.progress=g;const tip=o.base.getPointAtLength(g*o.length), loc=o.base.getPointAtLength((.035+.93*g)*o.length);const pts=o.samples.slice(0,1+Math.floor(g*80));o.path.setAttribute('d','M '+pts.map(q=>q.x+' '+q.y).join(' L ')+' L '+tip.x+' '+tip.y);setStyle(o.el,'--seam',g);o.marker.style.left=(loc.x/10)+'%';o.marker.style.top=(loc.y/1.6)+'%';setStyle(o.el,'--label-y',(1-g)*11+'px');setStyle(o.el,'--label-o',.65+.35*g)}
 
 const phase=sc<.27?'01 · Pickup stop':sc<.76?'02 · On the route':'03 · Campus stop';
-if(phase!==previousPhase){previousPhase=phase;one('#phase').textContent=phase}
+if(phase!==previousPhase){previousPhase=phase;phaseLabel.textContent=phase}
 hero.setProgress(sc);
-setStyle(scene,'--ride',sc); setStyle(root,'--page',clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-h)));
-const a=reduced.matches?1:vis(roleTrack), c=soft('arrival',reduced.matches?1:clamp((h*.94-last.getBoundingClientRect().top)/(h*.58)));
+setStyle(scene,'--ride',sc); setStyle(root,'--page',clamp(scrollY/pageTravel));
+const a=still?1:clamp((h*.96-roleTop)/(h*.6)), c=soft('arrival',still?1:clamp((h*.94-arrivalTop)/(h*.58)));
 setStyle(stack,'--p',a);setStyle(roles,'--deck-y',((1-a)*(compact?19:46))+'px');setStyle(stack,'--ry',(-21+23*a)+'deg');setStyle(stack,'--rx',(15-15*a)+'deg');
 setStyle(last,'--arrive',ease(c));
-faqItems.forEach((el,i)=>{const n=reduced.matches?1:ease(clamp((h*(.95-(i%3)*.035)-el.getBoundingClientRect().top)/(h*.24)));setStyle(el,'--item-y',(1-n)*22+'px');setStyle(el,'--item-o',.70+.30*n)});
-rev.forEach(el=>{const p=reduced.matches?1:clamp((h*.94-el.getBoundingClientRect().top)/(h*.21));setStyle(el,'--reveal-y',(1-p)*16+'px');setStyle(el,'--reveal-o',.67+.33*p)})
+faqItems.forEach((el,i)=>{const n=still?1:ease(clamp((h*(.95-(i%3)*.035)-faqTops[i])/(h*.24)));setStyle(el,'--item-y',(1-n)*22+'px');setStyle(el,'--item-o',.70+.30*n)});
+rev.forEach((el,i)=>{const p=still?1:clamp((h*.94-revealTops[i])/(h*.21));setStyle(el,'--reveal-y',(1-p)*16+'px');setStyle(el,'--reveal-o',.67+.33*p)})
 if(hasMotionTail)tick();
 }
 

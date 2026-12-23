@@ -26,7 +26,7 @@ test('the recovered role chooser opens account access and restores keyboard focu
   await expect(trigger).toBeFocused()
 
   await trigger.click()
-  await chooser.getByRole('link', { name: 'Parent' }).click()
+  await chooser.getByRole('link', { name: /^Parent / }).click()
   await expect(page).toHaveURL(/\/parent\/login$/)
   await expect(page.getByRole('heading', { name: 'Parent sign in' })).toBeVisible()
   await expect(page.getByLabel('Email address')).toBeDisabled()

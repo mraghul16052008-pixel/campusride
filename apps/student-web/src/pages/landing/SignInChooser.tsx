@@ -40,24 +40,24 @@ export function SignInChooser({ dialogRef, onClose, onNavigate }: Props) {
         <h2 id={id}>Sign in</h2>
         <p id={id + '-hint'}>Choose your CampusRide role.</p>
         <div className="signin-options">
-          <AccessMotionLink to="/login" className="signin-option" aria-labelledby={id + '-student'} aria-describedby={id + '-student-info'} onClick={choose}>
+          <AccessMotionLink to="/login" className="signin-option" onClick={choose}>
             <span className="signin-icon"><GraduationCap size={23} aria-hidden="true" /></span>
-            <span><strong id={id + '-student'}>Student</strong><small id={id + '-student-info'}>Your route and pickup time</small></span>
+            <span><strong>Student</strong>{' '}<small>Your route and pickup time</small></span>
             <ArrowUpRight size={18} aria-hidden="true" />
           </AccessMotionLink>
-          <AccessMotionLink to="/parent/login" className="signin-option" aria-labelledby={id + '-parent'} aria-describedby={id + '-parent-info'} onClick={choose}>
+          <AccessMotionLink to="/parent/login" className="signin-option" onClick={choose}>
             <span className="signin-icon"><UsersRound size={22} aria-hidden="true" /></span>
-            <span><strong id={id + '-parent'}>Parent</strong><small id={id + '-parent-info'}>Your family’s campus transport portal</small></span>
+            <span><strong>Parent</strong>{' '}<small>Your family’s campus transport portal</small></span>
             <ArrowUpRight size={18} aria-hidden="true" />
           </AccessMotionLink>
-          <AccessMotionLink to="/driver/login" className="signin-option" aria-labelledby={id + '-driver'} aria-describedby={id + '-driver-info'} onClick={choose}>
+          <AccessMotionLink to="/driver/login" className="signin-option" onClick={choose}>
             <span className="signin-icon"><BusFront size={22} aria-hidden="true" /></span>
-            <span><strong id={id + '-driver'}>Driver</strong><small id={id + '-driver-info'}>Your college driver portal</small></span>
+            <span><strong>Driver</strong>{' '}<small>Your college driver portal</small></span>
             <ArrowUpRight size={18} aria-hidden="true" />
           </AccessMotionLink>
-          <AccessMotionLink to="/staff/login" className="signin-option" aria-labelledby={id + '-admin'} aria-describedby={id + '-admin-info'} onClick={choose}>
+          <AccessMotionLink to="/staff/login" className="signin-option" onClick={choose}>
             <span className="signin-icon"><ShieldCheck size={22} aria-hidden="true" /></span>
-            <span><strong id={id + '-admin'}>Admin</strong><small id={id + '-admin-info'}>Your college transport workspace</small></span>
+            <span><strong>Admin</strong>{' '}<small>Your college transport workspace</small></span>
             <ArrowUpRight size={18} aria-hidden="true" />
           </AccessMotionLink>
         </div>

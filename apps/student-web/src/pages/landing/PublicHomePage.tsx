@@ -2,8 +2,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigationType } from 'react-router-dom'
 import { ArrowRight, BusFront, ChevronDown, Clock3, KeyRound, LifeBuoy, MapPin, Smartphone, TicketCheck } from 'lucide-react'
 import { startLandingMotion } from './landingMotion'
-import heroPoster from './shuttle-start.svg'
-import nextRidePreview from './student-next-ride-preview.svg'
+import heroPoster from './shuttle-start.webp'
+import nextRidePreview from './student-next-ride-preview.webp'
 import { AccessMotionLink } from '../../features/auth/AccessMotionLink'
 import { readAccessMotion } from '../../features/auth/accessRoles'
 import { SignInChooser } from './SignInChooser'
@@ -13,7 +13,7 @@ import './liquidGlass.css'
 function HeroMedia() {
   return (
     <div className="hero-visual relative isolate" data-hero-visual>
-      <img id="ride" src={heroPoster} width={695} height={458} fetchPriority="high" alt="A campus shuttle traveling along an illustrative route" />
+      <img id="ride" src={heroPoster} width={695} height={466} fetchPriority="high" alt="A campus shuttle traveling along an illustrative route" />
       <div className="hero-3d absolute inset-0" data-hero-3d aria-hidden="true" />
     </div>
   )

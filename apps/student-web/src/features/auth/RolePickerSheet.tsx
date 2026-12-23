@@ -39,14 +39,13 @@ export function RolePickerSheet({ role, disabled = false, onChange }: {
             const Icon = icons[key]
             const current = key === role
             const parts = <><span className="cr-role-symbol" data-for={key}><Icon size={20} aria-hidden="true" /></span>
-              <span className="cr-role-row-copy"><strong>{accessRoles[key].title}</strong><small>{roleHints[key]}</small></span>
+              <span className="cr-role-row-copy"><strong>{accessRoles[key].title}</strong>{' '}<small>{roleHints[key]}</small></span>
               {current ? <Check className="cr-role-check" size={20} aria-hidden="true" /> :
                 !onChange ? <ArrowRight size={17} aria-hidden="true" /> : null}</>
             return onChange || current ?
-              <button className="cr-role-row" key={key} type="button" aria-label={accessRoles[key].title}
+              <button className="cr-role-row" key={key} type="button"
                 aria-current={current || undefined} onClick={() => { if (!current) onChange?.(key); setOpen(false) }}>{parts}</button> :
               <AccessMotionLink className="cr-role-row" key={key} to={accessRoles[key].login} direction="role"
-                aria-label={accessRoles[key].title + ' sign in'}
                 onClick={event => { if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
                   setNavigating(true); setOpen(false)
                 } }}>{parts}</AccessMotionLink>

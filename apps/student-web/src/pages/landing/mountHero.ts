@@ -62,6 +62,7 @@ export function mountHero(host: HTMLElement, reduced: () => boolean) {
   const observer = typeof IntersectionObserver === 'function'
     ? new IntersectionObserver(([entry]) => {
         visible = entry.isIntersecting
+        scene?.setActive(visible && !document.hidden)
         if (visible) {
           scene?.setProgress(progress)
           schedule()
@@ -69,6 +70,7 @@ export function mountHero(host: HTMLElement, reduced: () => boolean) {
       }, { rootMargin: '8% 0px' })
     : undefined
   function onVisibilityChange() {
+    scene?.setActive(visible && !document.hidden)
     if (document.hidden) return
     if (visible) scene?.setProgress(progress)
     schedule()
