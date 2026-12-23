@@ -34,10 +34,10 @@ jobs:
           npm run build
           npm test
           npm run test:preview
-      - name: Test backend with fresh PostgreSQL (Windows)
+      - name: Test native Windows setup, Chrome, and PostgreSQL
         if: runner.os == 'Windows'
         shell: pwsh
-        run: ./scripts/verify-postgres.ps1 -PostgresBin $env:PGBIN
+        run: ./scripts/verify-postgres.ps1 -PostgresBin $env:PGBIN -WindowsSmoke
       - name: Install PostgreSQL 18 (Linux)
         if: runner.os == 'Linux'
         shell: bash
