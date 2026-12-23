@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+test.use({ reducedMotion: 'reduce' })
 
 test('Chrome reaches the real API through Vite and protects the student dashboard', async ({ page, request }) => {
   const status = await request.get('/api/v1/system/status')
