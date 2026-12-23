@@ -6,6 +6,27 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import static org.assertj.core.api.Assertions.*;
 class LocalOutboxOriginTest {
+ @Test void refusesToWriteAfterOutboxPermissionsBecomePublic(@TempDir Path parent) throws Exception {
+  var directory = parent.resolve("outbox");
+  var outbox = new PrivateOutboxDirectory(directory);
+  if (directory.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+   Files.setPosixFilePermissions(directory, java.nio.file.attribute.PosixFilePermissions.fromString("rwxr-xr-x"));
+  } else {
+   var acl = Files.getFileAttributeView(directory, java.nio.file.attribute.AclFileAttributeView.class);
+   var entries = new java.util.ArrayList<>(acl.getAcl());
+   var everyone = directory.getFileSystem().getUserPrincipalLookupService().lookupPrincipalByName("Everyone");
+   entries.add(java.nio.file.attribute.AclEntry.newBuilder()
+       .setType(java.nio.file.attribute.AclEntryType.ALLOW)
+       .setPrincipal(everyone)
+       .setPermissions(java.nio.file.attribute.AclEntryPermission.LIST_DIRECTORY)
+       .build());
+   acl.setAcl(entries);
+  }
+  assertThatThrownBy(() -> outbox.write("fictional credential")).isInstanceOf(java.io.IOException.class);
+  try (var files = Files.list(directory)) {
+   assertThat(files).isEmpty();
+  }
+ }
  @Test void acceptsOnlyLoopbackHttpOriginsWithUnprivilegedPorts() {
   assertThat(LocalOutbox.validateFrontendOrigin("http://localhost:5173")).isEqualTo("http://localhost:5173");
   assertThat(LocalOutbox.validateFrontendOrigin("http://127.0.0.1:15175")).isEqualTo("http://127.0.0.1:15175");
