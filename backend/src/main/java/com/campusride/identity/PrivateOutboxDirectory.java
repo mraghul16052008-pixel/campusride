@@ -52,6 +52,7 @@ final class PrivateOutboxDirectory {
             }
             try {
                 Files.createDirectory(directory, privateAttribute(DIRECTORY_MODE));
+                secureNewWindowsPath(directory);
             } catch (FileAlreadyExistsException ignored) {
                 // Verify the existing directory without attempting to repair its access.
             }
@@ -65,6 +66,9 @@ final class PrivateOutboxDirectory {
         boolean created = false;
         try (var channel = Files.newByteChannel(file, Set.of(CREATE_NEW, WRITE), privateAttribute(MESSAGE_MODE))) {
             created = true;
+            if (!posix) {
+                secureNewWindowsPath(file);
+            }
             verifyAccess(file, MESSAGE_MODE);
             var bytes = StandardCharsets.UTF_8.encode(message);
             while (bytes.hasRemaining()) {
@@ -102,6 +106,18 @@ final class PrivateOutboxDirectory {
             }
         }
         throw new IOException("Outbox requires owner-only access. Check filesystem permissions for " + path);
+    }
+
+    private void secureNewWindowsPath(Path path) throws IOException {
+        // An elevated Windows process can create objects with Administrators as the default owner.
+        // Set an explicit owner only on newly created objects whose initial ACL was supplied above.
+        var view = Files.getFileAttributeView(path, AclFileAttributeView.class, NOFOLLOW_LINKS);
+        if (!owner.equals(view.getOwner())) {
+            view.setOwner(owner);
+        }
+        if (!view.getAcl().equals(ownerOnlyAcl())) {
+            view.setAcl(ownerOnlyAcl());
+        }
     }
 
     private FileAttribute<?> privateAttribute(String mode) {
