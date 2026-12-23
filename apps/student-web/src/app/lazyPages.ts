@@ -35,3 +35,6 @@ export const PersonnelDetailPage = lazy(() => import('../features/staff-trips/Pe
 export const TripListPage = lazy(() => import('../features/staff-trips/TripPages').then(module => ({default:module.TripListPage})))
 export const TripCreatePage = lazy(() => import('../features/staff-trips/TripPages').then(module => ({default:module.TripCreatePage})))
 export const TripDetailPage = lazy(() => import('../features/staff-trips/TripPages').then(module => ({default:module.TripDetailPage})))
+
+export const StudentLayout = lazy(() => import('../layouts/StudentLayout').then(module => ({ default: module.StudentLayout })))
+export const StaffLayout = lazy(() => import('../layouts/StaffLayout').then(module => ({ default: module.StaffLayout })))

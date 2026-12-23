@@ -51,3 +51,11 @@ The original local backend run completed 223 tests with one shared rate-limit fi
 - Review the deployed preview with Vercel Authentication and verify the staging gateway on the exact deployment. Cloud could verify GitHub's Vercel Ready status and local header behavior.
 - Run device checks on native iOS and Android and complete manual assistive technology review. Browser viewport and automated WCAG checks report the exercised layouts and rules.
 - Confirm the deployed staging backend uses the patched dependencies and complete service-level security and privacy review on its final hosting configuration. Local PostgreSQL and the Windows backend stay loopback-only.
+
+## Follow-up authenticated layout splitting
+
+Student and staff layouts now load only after their guarded routes are selected. The initial JavaScript entry fell from 472.33 kB to 324.24 kB minified, and from 145.41 kB to 98.67 kB gzip. The existing route error boundary covers layout chunk failures.
+
+A follow-up Lighthouse 13.9.1 mobile simulation on loopback measured Performance 94, Accessibility 96, Best Practices 96, SEO 100, LCP 1.92 seconds, total blocking time 289 ms, and CLS 0. The host benchmark index was 1630.5, compared with 1426.5 for the previous integration measurement. A concurrent test run measured Performance 69 and is retained as evidence of environment variability. These laboratory samples do not establish real-user performance.
+
+The Cloud proxy returned HTTP 403 CONNECT for the Vercel branch preview. The deployed gateway and protected pages require verification from a network and Vercel session with access.
