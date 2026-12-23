@@ -36,7 +36,7 @@ The integrated entry JavaScript is 145.41 kB gzip, the entry CSS is 21.77 kB gzi
 
 ## Backend and database
 
-The production Java sources, SQL migrations, runtime roles and native Windows scripts are carried forward from PR #16. The only backend source-tree change isolates the identity integration test's real per-address rate limiter from other Spring test classes. The initial suite hit a shared login quota. Production rate limiting is kept in force.
+The production Java sources, SQL migrations, runtime roles and native Windows scripts are carried forward from PR #16. The identity integration fixture isolates its real per-address rate limiter from other Spring test classes. The initial suite hit a shared login quota. Production rate limiting is kept in force. The dependency audit found two critical matches on the baseline classpath. The integration moves Spring Boot to 4.0.10 and aligns the embedded Tomcat modules at 11.0.29, the respective patched releases. [Spring Boot advisory](https://github.com/advisories/GHSA-qrf8-rpgm-gx6r) · [Tomcat advisory](https://github.com/advisories/GHSA-hjgg-fgrg-v37h)
 
 Fresh and populated-upgrade verification use an isolated PostgreSQL 18.7 cluster. The existing Flyway test applies V1–V22 to a fresh fixture, seeds a separate V21 fixture, upgrades it to V22 and validates both. Chrome smoke runs connect to a separate fresh local app and database. A 30-request loopback sample per endpoint, after five warm-up requests, measured median / p95 responses of 3.73 / 27.03 ms for health and 3.04 / 8.71 ms for unauthenticated session rejection. These paths do not characterize authenticated transport queries. No backend performance changes were justified by this sample. Representative tenant query plans, sustained load, production delivery and real-user Core Web Vitals remain release validation work.
 
@@ -50,4 +50,4 @@ The original local backend run completed 223 tests with one shared rate-limit fi
 
 - Review the deployed preview with Vercel Authentication and verify the staging gateway on the exact deployment. Cloud could verify GitHub's Vercel Ready status and local header behavior.
 - Run device checks on native iOS and Android and complete manual assistive technology review. Browser viewport and automated WCAG checks report the exercised layouts and rules.
-- Verify production dependency advisories for the Java deployment and complete service-level security and privacy review on its final hosting configuration. Local PostgreSQL and the Windows backend stay loopback-only.
+- Confirm the deployed staging backend uses the patched dependencies and complete service-level security and privacy review on its final hosting configuration. Local PostgreSQL and the Windows backend stay loopback-only.
