@@ -14,6 +14,8 @@ import com.campusride.assignments.AssignmentManagementService;
 import static org.assertj.core.api.Assertions.*;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
+// Avoid inheriting login attempts made by another integration class on loopback.
+@org.springframework.test.annotation.DirtiesContext(classMode=org.springframework.test.annotation.DirtiesContext.ClassMode.BEFORE_CLASS)
 @org.springframework.context.annotation.Import(com.campusride.testing.PostgresTestSupport.class)
 class ScheduleLifecycleIntegrationTest {
  @Autowired @Qualifier("fixtureJdbc") JdbcTemplate jdbc;
