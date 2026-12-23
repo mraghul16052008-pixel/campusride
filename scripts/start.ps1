@@ -22,7 +22,9 @@ try {
     Wait-Health $frontend
     $processes | ForEach-Object { @{ id = $_.Id; started = [string]$_.StartTime.ToUniversalTime().Ticks } } |
         ConvertTo-Json | Set-Content -LiteralPath $state
-    if (!$NoBrowser) { Start-Process $chrome -ArgumentList 'http://localhost:5173' }
+    if (!$NoBrowser) {
+        Start-Process $chrome -ArgumentList 'http://localhost:5173' -RedirectStandardOutput (Join-Path $run 'chrome.log') -RedirectStandardError (Join-Path $run 'chrome-error.log')
+    }
     Write-Host 'CampusRide is ready at http://localhost:5173.'
 } catch {
     $processes | Where-Object { !$_.HasExited } | Stop-Process

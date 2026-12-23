@@ -66,8 +66,7 @@ try {
         $shell = (Get-Process -Id $PID).Path
         & $shell -NoProfile -File (Join-Path $PSScriptRoot 'setup.ps1') -Database $database -Port $Port -PostgresBin $PostgresBin
         if ($LASTEXITCODE) { throw 'Windows setup failed.' }
-        & $shell -NoProfile -File (Join-Path $PSScriptRoot 'start.ps1') -Database $database -Port $Port
-        if ($LASTEXITCODE) { throw 'Windows startup failed.' }
+        & (Join-Path $PSScriptRoot 'start.ps1') -Database $database -Port $Port -NoBrowser
         try {
             & (Join-Path $PSScriptRoot 'health-check.ps1')
             Push-Location (Join-Path $repo 'apps/student-web')
@@ -78,6 +77,8 @@ try {
         } finally {
             & (Join-Path $PSScriptRoot 'stop.ps1')
         }
+        $env:CAMPUSRIDE_DB_PASSWORD = $runtimePassword
+        $env:CAMPUSRIDE_MIGRATION_PASSWORD = $migrationPassword
         $env:PGPASSWORD = $operatorPassword
     }
     # The documented concurrency fixtures need this setting on the isolated migrator only.

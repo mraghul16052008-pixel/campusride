@@ -21,7 +21,7 @@ For the automated backend suite, use a fresh PostgreSQL cluster on a separate lo
 pwsh -NoProfile -File scripts/verify-postgres.ps1 -PostgresBin "C:\Program Files\PostgreSQL\18\bin"
 ```
 
-`-WindowsSmoke` also exercises setup, startup, Chrome launch, the Playwright portal smoke test, health, and stop. Alternatively, run `scripts/test.ps1` with preconfigured `campusride_demo_223_b_fresh` and `campusride_demo_223_b_upgrade` databases on an isolated cluster. See the [test fixture privilege instructions](phase-2.19-local-assignment-lifecycle.md) for that approach. From `apps/student-web`, `npm ci`, `npm run lint`, `npm run build`, and `npm test` verify the frontend. Run `npm run test:e2e` while the local stack is healthy to verify the portal in Chrome.
+`-WindowsSmoke` also exercises setup, startup, the Playwright portal smoke test in Chrome, health, and stop. Alternatively, run `scripts/test.ps1` with preconfigured `campusride_demo_223_b_fresh` and `campusride_demo_223_b_upgrade` databases on an isolated cluster. See the [test fixture privilege instructions](phase-2.19-local-assignment-lifecycle.md) for that approach. From `apps/student-web`, `npm ci`, `npm run lint`, `npm run build`, and `npm test` verify the frontend. Run `npm run test:e2e` while the local stack is healthy to verify the portal in Chrome.
 
 If startup fails, check the backend logs for Flyway, database identity, and outbox errors. Validate the operator bootstrap before attempting to fix a failed migration. For a custom PostgreSQL install, pass its `bin` path to setup. Java and Node versions can be checked with `java --version` and `node --version`.
 
