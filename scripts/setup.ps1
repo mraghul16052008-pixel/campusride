@@ -3,7 +3,7 @@ param([string]$Database = 'campusride_demo_local', [int]$Port = 5432,
     [switch]$CreateDatabase)
 . "$PSScriptRoot/common.ps1"
 
-if ($Database -cnotmatch '^campusride_demo_[a-z0-9_]+$') { throw 'Use a dedicated campusride_demo_ database.' }
+if ($Database -cnotmatch '^campusride_demo_[a-z0-9_]{1,47}$') { throw 'Use a dedicated campusride_demo_ database name of at most 63 characters.' }
 if ($Port -lt 1 -or $Port -gt 65535) { throw 'Invalid PostgreSQL port.' }
 if ((& (Get-Java) --version | Select-Object -First 1) -notmatch '^(openjdk|java) 21(\.| )') { throw 'Java 21 is required.' }
 $nodeVersion = (& node.exe --version).TrimStart('v')
@@ -21,12 +21,21 @@ if ($CreateDatabase) {
     if ($LASTEXITCODE) { throw 'Could not check local role credentials.' }
     foreach ($role in $missing) { Invoke-Checked $psql ($conn + @('-d', $Database, '-c', "\password $role")) }
 }
-Set-LocalEnvironment
 Assert-PortFree 8080
-Push-Location $web
-try { Invoke-Checked 'npm.cmd' @('ci') } finally { Pop-Location }
-Push-Location $backend
-try { Invoke-Checked '.\mvnw.cmd' @('-B', '-DskipTests', 'package') } finally { Pop-Location }
+$runtimePassword = $env:CAMPUSRIDE_DB_PASSWORD
+$migrationPassword = $env:CAMPUSRIDE_MIGRATION_PASSWORD
+try {
+    $env:CAMPUSRIDE_DB_PASSWORD = $null
+    $env:CAMPUSRIDE_MIGRATION_PASSWORD = $null
+    Push-Location $web
+    try { Invoke-Checked 'npm.cmd' @('ci') } finally { Pop-Location }
+    Push-Location $backend
+    try { Invoke-Checked '.\mvnw.cmd' @('-B', '-DskipTests', 'package') } finally { Pop-Location }
+} finally {
+    $env:CAMPUSRIDE_DB_PASSWORD = $runtimePassword
+    $env:CAMPUSRIDE_MIGRATION_PASSWORD = $migrationPassword
+}
+Set-LocalEnvironment
 $server = Start-Backend
 try {
     Wait-Health $server -BackendOnly

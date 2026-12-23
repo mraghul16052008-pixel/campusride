@@ -10,7 +10,7 @@ function Invoke-Checked($program, [string[]]$arguments) {
     if ($LASTEXITCODE) { throw "$program exited with code $LASTEXITCODE." }
 }
 function Set-LocalEnvironment {
-    if ($Database -cnotmatch '^campusride_demo_[a-z0-9_]+$') { throw 'Use a dedicated campusride_demo_ database.' }
+    if ($Database -cnotmatch '^campusride_demo_[a-z0-9_]{1,47}$') { throw 'Use a dedicated campusride_demo_ database name of at most 63 characters.' }
     if ($Port -lt 1 -or $Port -gt 65535) { throw 'Invalid PostgreSQL port.' }
     $env:SPRING_PROFILES_ACTIVE = 'local'
     $env:CAMPUSRIDE_DB_URL = "jdbc:postgresql://127.0.0.1:$Port/$Database"
