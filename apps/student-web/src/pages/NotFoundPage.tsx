@@ -1,2 +1,15 @@
-import { Link } from 'react-router-dom'
-export function NotFoundPage() { return <div><p className="text-sm font-semibold text-blue-800">404 · Page not found</p><h1 className="mt-4 text-3xl font-semibold tracking-tight">We couldn’t find this page.</h1><p className="mt-4 text-sm leading-6 text-muted">The address may have changed, or the page may not exist.</p><Link to="/" className="mt-6 inline-block rounded-lg font-semibold text-blue-800 underline underline-offset-4">Return to foundation</Link></div> }
+import { ArrowLeft, MapPinOff } from 'lucide-react'
+import { LinkAction } from '../shared/ui/LinkAction'
+
+export function NotFoundPage() {
+  return (
+    <section aria-labelledby="not-found-title" className="py-3 sm:py-6">
+      <span className="mb-5 grid size-12 place-items-center rounded-button bg-selected text-brand">
+        <MapPinOff size={25} aria-hidden="true" />
+      </span>
+      <h1 id="not-found-title" className="text-3xl font-bold tracking-tight sm:text-4xl">Page not found</h1>
+      <p className="mt-3 text-base leading-7 text-secondary">The address may have changed. Return to the CampusRide homepage to find your portal.</p>
+      <LinkAction to="/" className="mt-6"><ArrowLeft size={18} aria-hidden="true" /> Back to CampusRide home</LinkAction>
+    </section>
+  )
+}

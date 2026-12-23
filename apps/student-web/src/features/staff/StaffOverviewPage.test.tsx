@@ -14,7 +14,7 @@ function view(state=auth()){return <AuthContext.Provider value={state}><MemoryRo
 afterEach(()=>{cleanup();vi.unstubAllGlobals()})
 it('shows authenticated previews, bounded requests and management actions without fabricated totals',async()=>{
  const fetcher=mockFetch();vi.stubGlobal('fetch',fetcher);render(view())
- expect(screen.getByRole('heading',{name:'Welcome, Fictional staff'})).toBeInTheDocument();expect(screen.getByText('Fictional college · Transport Admin')).toBeInTheDocument()
+ expect(screen.getByRole('heading',{name:'Transport overview'})).toBeInTheDocument();expect(screen.getByText('Welcome, Fictional staff')).toBeInTheDocument();expect(screen.getByText('Fictional college · Transport Admin')).toBeInTheDocument()
  expect(await screen.findByRole('link',{name:'Fictional bus'})).toHaveAttribute('href','/staff/fleet/b');expect(screen.getByRole('link',{name:'Fictional route'})).toHaveAttribute('href','/staff/routes/r')
  expect(await screen.findByRole('link',{name:'Draft route'})).toHaveAttribute('href','/staff/schedules/d');expect(await screen.findByRole('link',{name:'Published route'})).toHaveAttribute('href','/staff/schedules/p')
  expect(screen.getByRole('link',{name:'Find assignments'})).toHaveAttribute('href','/staff/assignments');expect(screen.getByRole('link',{name:'Create schedule draft'})).toHaveAttribute('href','/staff/schedules/new')
@@ -26,6 +26,18 @@ it('keeps independent loading and unavailable states while other sections remain
  vi.stubGlobal('fetch',mockFetch(url=>url.includes('/fleet/')?delayed:url.includes('/routes')?response({code:'SECRET_BACKEND_ERROR'},503):undefined));render(view())
  expect(screen.getByText('Loading fleet preview…')).toBeInTheDocument();expect(await screen.findByText('Unable to load this preview.')).toBeInTheDocument();expect(await screen.findByRole('link',{name:'Draft route'})).toBeInTheDocument();expect(screen.queryByText('SECRET_BACKEND_ERROR')).not.toBeInTheDocument()
  await act(async()=>complete(response({items:[],nextCursor:null})));expect(await screen.findByText('No buses recorded yet.')).toBeInTheDocument()
+})
+it('retries only the failed preview and keeps the other links available', async()=>{
+ let routeCalls=0
+ const fetcher=mockFetch(url=>url.includes('/routes')&&++routeCalls===1?response({},503):undefined)
+ vi.stubGlobal('fetch',fetcher);render(view())
+ const routes=screen.getByRole('region',{name:'Route preview'})
+ expect(await within(routes).findByText('Unable to load this preview.')).toBeInTheDocument()
+ expect(await screen.findByRole('link',{name:'Published route'})).toBeInTheDocument()
+ const retry=within(routes).getByRole('button',{name:'Retry route preview'})
+ retry.focus();await userEvent.keyboard('{Enter}')
+ expect(await within(routes).findByRole('link',{name:'Fictional route'})).toHaveAttribute('href','/staff/routes/r')
+ expect(fetcher.mock.calls).toHaveLength(5)
 })
 it('shows distinct filtered empty schedule states',async()=>{vi.stubGlobal('fetch',mockFetch(url=>url.includes('/schedules')?response({items:[],nextCursor:null}):undefined));render(view());expect(await screen.findByText('No draft schedules found.')).toBeInTheDocument();expect(await screen.findByText('No published schedules found.')).toBeInTheDocument()})
 it('hides all previews on authorization failure and revalidates the session',async()=>{
@@ -41,7 +53,7 @@ it('ignores delayed prior identity responses after account switch or sign-out',a
  let complete!:(value:unknown)=>void;const pending=new Promise(resolve=>{complete=resolve});let first=true
  vi.stubGlobal('fetch',mockFetch(url=>{if(url.includes('/fleet/')&&first){first=false;return pending}return undefined}))
  const old=auth();const r=render(view(old));r.rerender(view(auth({staff:{...staff,name:'Other staff',collegeName:'Other college'}})))
- expect(await screen.findByRole('heading',{name:'Welcome, Other staff'})).toBeInTheDocument();await act(async()=>complete(response({items:[{id:'old',displayName:'Private old bus',code:'OLD',capacity:1,status:'ACTIVE'}],nextCursor:null})));expect(screen.queryByText('Private old bus')).not.toBeInTheDocument()
+ expect(await screen.findByText('Welcome, Other staff')).toBeInTheDocument();await act(async()=>complete(response({items:[{id:'old',displayName:'Private old bus',code:'OLD',capacity:1,status:'ACTIVE'}],nextCursor:null})));expect(screen.queryByText('Private old bus')).not.toBeInTheDocument()
  r.rerender(view(auth({staff:null})));expect(screen.queryByText('Fictional bus')).not.toBeInTheDocument()
 })
 it('shows only authenticated read-only account identity and signs out',async()=>{
