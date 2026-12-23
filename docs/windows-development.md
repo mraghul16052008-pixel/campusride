@@ -25,4 +25,8 @@ pwsh -NoProfile -File scripts/verify-postgres.ps1 -PostgresBin "C:\Program Files
 
 If startup fails, check the backend logs for Flyway, database identity, and outbox errors. Validate the operator bootstrap before attempting to fix a failed migration. For a custom PostgreSQL install, pass its `bin` path to setup. Java and Node versions can be checked with `java --version` and `node --version`.
 
+Outbox paths must use their physical location, without a symlink or junction in the path. The hosted test runner resolves JUnit's temporary parent for its private fixture. The application still rejects configured paths that traverse a link or otherwise differ from their canonical location.
+
+For a failed Vercel preview, open the deployment attached to the current PR commit and inspect its Build Logs with a signed-in account that has access to the project. An equivalent read-only check is `vercel inspect <deployment-url> --logs`. Keep preview credentials separate from production, and redact secret values before sharing logs. The Windows startup scripts and loopback-only Java profile are for local use.
+
 Before upgrading an existing development database, take an authorized PostgreSQL logical backup with `pg_dump --format=custom` and keep its access restricted. Document cluster roles and memberships separately. Practice recovery with `pg_restore` into a separate database and check Flyway history and application behavior before considering a restore of the original. Do not run fixture tests or local provisioning against backups of real student data.
