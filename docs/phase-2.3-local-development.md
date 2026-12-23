@@ -28,7 +28,7 @@ Start the backend from `backend`:
 ./mvnw spring-boot:run
 ```
 
-On Windows use `mvnw.cmd`, though the current outbox implementation requires POSIX owner and permission support and has only been verified on Linux. Run the frontend from `apps/student-web` with `npm ci` followed by `npm run dev`. The Vite proxy sends `/api` to the local backend. Open the address Vite prints. `CAMPUSRIDE_COOKIE_SECURE=false` is only for local HTTP; HTTPS requires Secure cookies.
+On Windows, use the [PowerShell setup and verification guide](windows-development.md). The outbox verifies an owner-only Windows ACL before writing any credential. Run the frontend from `apps/student-web` with `npm ci` followed by `npm run dev`. The Vite proxy sends `/api` to the local backend. Open the address Vite prints. `CAMPUSRIDE_COOKIE_SECURE=false` is only for local HTTP; HTTPS requires Secure cookies.
 
 ## Provision a fictional student
 

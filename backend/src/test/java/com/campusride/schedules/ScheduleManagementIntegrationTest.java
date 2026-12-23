@@ -4,6 +4,8 @@ import java.util.*;import java.time.*;import java.sql.*;import java.net.*;import
 import org.junit.jupiter.api.*;import org.springframework.beans.factory.annotation.*;import org.springframework.boot.test.context.SpringBootTest;import org.springframework.jdbc.core.JdbcTemplate;import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.assertj.core.api.Assertions.*;
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
+// The HTTP test must start with a fresh real per-address login rate limiter.
+@org.springframework.test.annotation.DirtiesContext(classMode=org.springframework.test.annotation.DirtiesContext.ClassMode.BEFORE_CLASS)
 @org.springframework.context.annotation.Import(com.campusride.testing.PostgresTestSupport.class)
 class ScheduleManagementIntegrationTest {
  @Autowired @Qualifier("fixtureJdbc") JdbcTemplate jdbc;@Autowired @Qualifier("runtimeJdbc") JdbcTemplate runtime;

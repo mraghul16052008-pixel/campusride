@@ -3,10 +3,13 @@ node_modules/
 dist/
 target/
 coverage/
+playwright-report/
+test-results/
 *.tsbuildinfo
 
 # Local environment, credentials, keys, and token deliveries
 .env*
+!.env.example
 .pgpass
 *.pem
 *.key

@@ -1,0 +1,53 @@
+name: Verify CampusRide
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/student-web/package-lock.json
+      - name: Build and test frontend
+        working-directory: apps/student-web
+        shell: bash
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+          npm test
+          npm run test:preview
+      - name: Test backend with fresh PostgreSQL (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/verify-postgres.ps1 -PostgresBin $env:PGBIN
+      - name: Install PostgreSQL 18 (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl --fail --silent --show-error -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo 'deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' | sudo tee /etc/apt/sources.list.d/campusride-pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-18
+      - name: Test backend with fresh PostgreSQL (Linux)
+        if: runner.os == 'Linux'
+        shell: pwsh
+        run: ./scripts/verify-postgres.ps1 -PostgresBin /usr/lib/postgresql/18/bin
