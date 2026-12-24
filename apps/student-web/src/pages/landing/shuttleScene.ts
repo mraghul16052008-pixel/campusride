@@ -1,10 +1,11 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { buildCoach } from './coach'
+export { loadCoachLighting } from './coach'
 
 export type HeroScene = { setActive: (active: boolean) => void; setProgress: (progress: number) => void; dispose: () => void }
 
-export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroScene | undefined {
+export function createShuttleScene(host: HTMLElement, lighting: ArrayBuffer | undefined, onReadyChange: (ready: boolean) => void): HeroScene | undefined {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' })
   if (!context) return
@@ -116,9 +117,12 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
   }
   const platformShadow=decal(12.7,7.9);platformShadow.position.set(.1,-.291,.20)
   const coachShadow=decal(3.4,1.74)
-  const coach=buildCoach()
+  const coach=buildCoach(lighting)
   stage.add(coach)
   let frame=0, stopped = false, active = true, lastProgress = -1, width=0,height=0
+  let ready = false, contextLost = false
+  let needsCompile = Boolean(lighting) && renderer.extensions.has('KHR_parallel_shader_compile')
+  let compiling = false, contextVersion = 0
   const point = new THREE.Vector3()
   const tangent = new THREE.Vector3()
   const up = new THREE.Vector3(0,1,0)
@@ -126,7 +130,20 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
   let ratio = 1.5
   function draw(){
     frame=0
-    if(stopped||!active||!width||!height)return
+    if(stopped||!active||contextLost||!width||!height)return
+    if (needsCompile) {
+      needsCompile = false
+      compiling = true
+      const version = contextVersion
+      const resume = () => {
+        if (version !== contextVersion || stopped) return
+        compiling = false
+        schedule()
+      }
+      // Let the driver compile the coach materials without waiting in a render callback.
+      void renderer.compileAsync(stage,camera).then(resume,resume)
+      return
+    }
     const p = THREE.MathUtils.clamp(lastProgress, 0, 1)
     const travel = ease(p)
     const at = .03 + .94 * travel
@@ -152,8 +169,16 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
     coachShadow.position.set(point.x,.005,point.z)
     coachShadow.rotation.z=coach.rotation.y
     renderer.render(stage,camera)
+    if (!ready && !renderer.getContext().isContextLost()) {
+      ready = true
+      onReadyChange(true)
+    }
   }
-  const schedule = () => { if(!frame && !stopped && active)frame=requestAnimationFrame(draw) }
+  const schedule = () => { if(!frame && !stopped && active && !contextLost && !compiling)frame=requestAnimationFrame(draw) }
+  function cancelFrame() {
+    if (frame) cancelAnimationFrame(frame)
+    frame = 0
+  }
   function resize(){
     const w=host.clientWidth,h=host.clientHeight
     if(!w||!h||(w===width&&h===height))return
@@ -166,8 +191,23 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(resize):undefined
   observer?.observe(host)
   window.addEventListener('resize',resize,{passive:true})
-  const lost=(event:Event)=>{event.preventDefault();onLost()}
-  canvas.addEventListener('webglcontextlost',lost,{once:true})
+  function lost(event: Event) {
+    // Keep this canvas so Three.js can recreate its GPU resources on restoration.
+    event.preventDefault()
+    contextLost = true
+    contextVersion++
+    compiling = false
+    ready = false
+    cancelFrame()
+    onReadyChange(false)
+  }
+  function restored() {
+    contextLost = false
+    needsCompile = Boolean(lighting) && renderer.extensions.has('KHR_parallel_shader_compile')
+    schedule()
+  }
+  canvas.addEventListener('webglcontextlost',lost)
+  canvas.addEventListener('webglcontextrestored',restored)
   host.appendChild(canvas)
   resize()
   return {
@@ -175,7 +215,7 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
       if (active === value) return
       active = value
       if (active) schedule()
-      else if (frame) { cancelAnimationFrame(frame); frame = 0 }
+      else cancelFrame()
     },
     setProgress(progress){
       if (Math.abs(lastProgress-progress)<.0007 && progress!==0 && progress!==1) return
@@ -186,10 +226,11 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
     dispose(){
       if(stopped)return
       stopped=true
-      if(frame)cancelAnimationFrame(frame)
+      cancelFrame()
       observer?.disconnect()
       window.removeEventListener('resize',resize)
       canvas.removeEventListener('webglcontextlost',lost)
+      canvas.removeEventListener('webglcontextrestored',restored)
       const geometries=new Set<THREE.BufferGeometry>()
       const materials=new Set<THREE.Material>()
       stage.traverse(node=>{
@@ -208,6 +249,7 @@ export function createShuttleScene(host: HTMLElement, onLost: () => void): HeroS
       }
       textures.forEach(texture=>texture.dispose())
       renderer.dispose()
+      if (!context.isContextLost()) renderer.forceContextLoss()
       canvas.remove()
     },
   }

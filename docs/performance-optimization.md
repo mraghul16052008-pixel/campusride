@@ -59,3 +59,11 @@ Student and staff layouts now load only after their guarded routes are selected.
 A follow-up Lighthouse 13.9.1 mobile simulation on loopback measured Performance 94, Accessibility 96, Best Practices 96, SEO 100, LCP 1.92 seconds, total blocking time 289 ms, and CLS 0. The host benchmark index was 1630.5, compared with 1426.5 for the previous integration measurement. A concurrent test run measured Performance 69 and is retained as evidence of environment variability. These laboratory samples do not establish real-user performance.
 
 The Cloud proxy returned HTTP 403 CONNECT for the Vercel branch preview. The deployed gateway and protected pages require verification from a network and Vercel session with access.
+
+## Shuttle recovery and rendering cost
+
+The canvas now becomes visible after a successful render. It pauses while offscreen, while the tab is hidden, or during WebGL context loss. On restoration, it redraws from the latest scroll position. The image remains visible during startup and recovery. The scroll route and access controls also work without WebGL.
+
+Opaque coach parts with the same material share geometry batches. The coach uses a deferred, prefiltered copy of its existing studio reflections so the browser can upload the texture directly. This avoids generating the same reflection map on every mount, a significant bottleneck in software WebGL. The copy uses 64-pixel cube faces and retains all six roughness levels. If the baked data cannot load, the scene can generate the original reflections. This asset and the Three.js chunk remain separate from the initial route bundle.
+
+To regenerate the lighting from the source in `coachStudio.ts`, run `node scripts/bake-coach-lighting.mjs` from `apps/student-web` after `npm ci`, using Chrome. Set `CAMPUSRIDE_CHROME_PATH` if the browser is installed at a custom path.

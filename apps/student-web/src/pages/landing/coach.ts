@@ -1,44 +1,64 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
+import studioAsset from './coach-studio.bin?url'
+import { coachStudio } from './coachStudio'
 
-// A tiny, model-only HDR studio map. It adds broad softbox reflections to the vehicle
-// without changing the campus lighting, adding an asset request, or drawing another scene.
-function coachStudio() {
-  const width=128,height=64
-  const pixels=new Uint16Array(width*height*4)
-  const half=THREE.DataUtils.toHalfFloat
-  const door= new THREE.Vector3(-.22,.51,.83).normalize()
-  const fill= new THREE.Vector3(.48,.63,-.61).normalize()
-  const roof= new THREE.Vector3(-.11,.96,-.23).normalize()
-  for(let iy=0;iy<height;iy++){
-    const lat=((iy+.5)/height-.5)*Math.PI
-    const y=Math.sin(lat),r=Math.cos(lat)
-    for(let ix=0;ix<width;ix++){
-      const angle=((ix+.5)/width-.5)*2*Math.PI
-      const x=r*Math.cos(angle),z=r*Math.sin(angle)
-      const soft=(n:THREE.Vector3,spread:number)=>Math.exp((x*n.x+y*n.y+z*n.z-1)*spread)
-      const diffuse=.08+.16*Math.max(0,y)
-      const key=2.4*soft(door,22)+1.35*soft(fill,19)+1.9*soft(roof,13)
-      const i=(iy*width+ix)*4
-      pixels[i]=half(diffuse*.88+key)
-      pixels[i+1]=half(diffuse*.95+key*1.025)
-      pixels[i+2]=half(diffuse*1.13+key*1.061)
-      pixels[i+3]=half(1)
-    }
+const studioFaceSize = 64
+const studioLevels = 6
+let studioData: ArrayBuffer | undefined
+
+export async function loadCoachLighting() {
+  if (studioData || typeof DecompressionStream !== 'function') return studioData
+  try {
+    const response = await fetch(studioAsset)
+    if (!response.ok || !response.body) return
+    const data = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+    const facePixels = (studioFaceSize ** 2 - 1) * 4 / 3
+    if (data.byteLength === 6 * facePixels * 3 * Uint16Array.BYTES_PER_ELEMENT) studioData = data
+    return studioData
+  } catch {
+    // A missing cached asset can still use the original procedural lights.
+    return undefined
   }
-  const texture=new THREE.DataTexture(pixels,width,height,THREE.RGBAFormat,THREE.HalfFloatType)
-  texture.mapping=THREE.EquirectangularReflectionMapping
-  texture.colorSpace=THREE.LinearSRGBColorSpace
-  texture.needsUpdate=true
+}
+
+function prefilteredStudio(data: ArrayBuffer) {
+  // Face-major, then by mip and RGB channel. Each stream stores half-float deltas.
+  const input = new DataView(data)
+  let offset = 0
+  const faces = Array.from({ length: 6 }, () => {
+    const mipmaps = Array.from({ length: studioLevels }, (_, level) => {
+      const width = studioFaceSize >> level
+      const pixels = new Uint16Array(width * width * 4)
+      for (let channel = 0; channel < 3; channel++) {
+        let value = 0
+        for (let pixel = channel; pixel < pixels.length; pixel += 4) {
+          value = (value + input.getUint16(offset, true)) & 0xffff
+          pixels[pixel] = value
+          offset += 2
+        }
+      }
+      for (let alpha = 3; alpha < pixels.length; alpha += 4) pixels[alpha] = 0x3c00
+      return { data: pixels, width, height: width }
+    })
+    return { mipmaps, width: studioFaceSize, height: studioFaceSize }
+  })
+  // Three.js supports uncompressed, explicitly supplied mip levels through this upload path.
+  const texture: THREE.Texture = new THREE.CompressedCubeTexture(faces,undefined,THREE.HalfFloatType)
+  texture.format = THREE.RGBAFormat
+  texture.minFilter = THREE.LinearMipmapLinearFilter
+  texture.colorSpace = THREE.LinearSRGBColorSpace
+  texture.isPMREMTexture = true
+  texture.needsUpdate = true
   return texture
 }
 
-export function buildCoach() {
+export function buildCoach(lighting: ArrayBuffer | undefined) {
   const coach = new THREE.Group()
   coach.name = 'CampusShuttleCoach'
 
-  const studio=coachStudio()
+  const studio=lighting ? prefilteredStudio(lighting) : coachStudio()
   const paint = new THREE.MeshPhysicalMaterial({
     color:0xe9eff6, metalness:.38, roughness:.26, clearcoat:.88, clearcoatRoughness:.20,
     envMap:studio, envMapIntensity:.8,
@@ -57,12 +77,14 @@ export function buildCoach() {
   const lens = new THREE.MeshStandardMaterial({ color: 0xd4ebff, emissive: 0x93c4f7, emissiveIntensity: .41, roughness: .24 })
   const red = new THREE.MeshStandardMaterial({ color: 0xad153b, emissive: 0x7b0621, emissiveIntensity: .44, roughness: .25 })
 
-  function shellPart(w:number,h:number,d:number,x:number,y:number,z:number,material:THREE.Material,r=.024,rot=0) {
-    const part = new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,Math.min(r,w*.49,h*.49,d*.49)),material)
-    part.position.set(x,y,z)
-    part.rotation.z=rot
-    coach.add(part)
-    return part
+  // Opaque shell fittings move together. Batch them by material without changing their shapes.
+  const shellParts = new Map<THREE.Material, THREE.BufferGeometry[]>()
+  function shellPart(w:number,h:number,d:number,x:number,y:number,z:number,material:THREE.Material,r=.024) {
+    const geometry = new RoundedBoxGeometry(w,h,d,2,Math.min(r,w*.49,h*.49,d*.49))
+    geometry.translate(x,y,z)
+    const parts = shellParts.get(material)
+    if (parts) parts.push(geometry)
+    else shellParts.set(material, [geometry])
   }
 
   const profile=new THREE.Shape()
@@ -233,6 +255,15 @@ export function buildCoach() {
     shellPart(.016,.012,.333,-.491+i*.071,1.562,0,paint,.005)
   }
   shellPart(.219,.023,.223,.638,1.468,0,paint,.011)
+  for (const [material, parts] of shellParts) {
+    const combined = parts.length > 1 ? mergeGeometries(parts) : null
+    if (combined) {
+      coach.add(new THREE.Mesh(combined,material))
+      parts.forEach(part=>part.dispose())
+    } else {
+      parts.forEach(part=>coach.add(new THREE.Mesh(part,material)))
+    }
+  }
 
   const tire=new THREE.LatheGeometry([
     new THREE.Vector2(.140,-.073),new THREE.Vector2(.192,-.078),new THREE.Vector2(.216,-.054),
@@ -242,6 +273,8 @@ export function buildCoach() {
   const rim=new THREE.CylinderGeometry(.139,.139,.025,24).rotateX(Math.PI/2)
   const hub=new THREE.CylinderGeometry(.048,.048,.02,16).rotateX(Math.PI/2)
   const rimInset=new THREE.CylinderGeometry(.109,.109,.011,24).rotateX(Math.PI/2)
+  const spoke = new THREE.BoxGeometry(.073,.016,.012)
+  const spokes: THREE.BufferGeometry[] = []
   for(const x of [-.88,.84]){
     for(const side of [-1,1]){
       const wheel=new THREE.Group()
@@ -256,14 +289,14 @@ export function buildCoach() {
       wheel.add(plate,inset,cap)
       for(let i=0;i<5;i++){
         const a=i*Math.PI*2/5
-        const spoke=new THREE.Mesh(new THREE.BoxGeometry(.073,.016,.012),alloy)
-        spoke.rotation.z=a
-        spoke.position.set(.075*Math.cos(a),.075*Math.sin(a),.095*side)
-        wheel.add(spoke)
+        spokes.push(spoke.clone().rotateZ(a).translate(x+.075*Math.cos(a),.216+.075*Math.sin(a),side*(.470+.095)))
       }
       coach.add(wheel)
     }
   }
+  coach.add(new THREE.Mesh(mergeGeometries(spokes),alloy))
+  spokes.forEach(geometry=>geometry.dispose())
+  spoke.dispose()
 
   return coach
 }

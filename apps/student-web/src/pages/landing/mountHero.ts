@@ -25,16 +25,13 @@ export function mountHero(host: HTMLElement, reduced: () => boolean) {
     try {
       if (disposed || reduced() || !visible || document.hidden) return
       if (!('WebGL2RenderingContext' in window)) { failed = true; return }
-      const { createShuttleScene } = await import('./shuttleScene')
+      const { createShuttleScene, loadCoachLighting } = await import('./shuttleScene')
       if (disposed || reduced() || !visible || document.hidden) return
-      scene = createShuttleScene(host, () => {
-        // The poster remains available if a device loses its graphics context.
-        failed = true
-        reset()
-      })
+      const lighting = await loadCoachLighting()
+      if (disposed || reduced() || !visible || document.hidden) return
+      scene = createShuttleScene(host, lighting, (ready) => host.toggleAttribute('data-ready', ready))
       if (!scene) { failed = true; return }
       scene.setProgress(progress)
-      host.dataset.ready = ''
     } catch {
       failed = true
       reset()
@@ -75,6 +72,13 @@ export function mountHero(host: HTMLElement, reduced: () => boolean) {
     if (visible) scene?.setProgress(progress)
     schedule()
   }
+
+  function cancelLoad() {
+    if (!cancelScheduled) return
+    cancelScheduled()
+    cancelScheduled = undefined
+    pending = false
+  }
   document.addEventListener('visibilitychange', onVisibilityChange)
   if (observer) observer.observe(host)
   else { visible = true; schedule() }
@@ -85,12 +89,15 @@ export function mountHero(host: HTMLElement, reduced: () => boolean) {
       if (visible && !document.hidden) scene?.setProgress(value)
     },
     updatePreference() {
-      if (reduced()) reset()
+      if (reduced()) {
+        cancelLoad()
+        reset()
+      }
       else schedule()
     },
     dispose() {
       disposed = true
-      cancelScheduled?.()
+      cancelLoad()
       observer?.disconnect()
       document.removeEventListener('visibilitychange', onVisibilityChange)
       reset()

@@ -1,6 +1,6 @@
 # Windows 11 development
 
-Install PowerShell 7, Java 21, Node.js 24 or later with npm, PostgreSQL 18 with `btree_gist`, and Chrome. Put Java and Node.js on PATH or set `JAVA_HOME` for Java. Run the following from the repository root in PowerShell. Ports 8080 and 5173 must be free.
+Install PowerShell 7, the Java 21 JDK, Node.js 24 or later with npm, PostgreSQL 18 with `btree_gist`, and Chrome. Put the JDK and Node.js on PATH or set `JAVA_HOME` to the JDK. Run the following from the repository root in PowerShell. Ports 8080 and 5173 must be free.
 
 ```powershell
 pwsh -NoProfile -File scripts/setup.ps1 -CreateDatabase
@@ -12,6 +12,24 @@ pwsh -NoProfile -File scripts/stop.ps1
 `-CreateDatabase` asks the local PostgreSQL operator to create a fresh `campusride_demo_local` database and install its restricted roles. It fails if the named database already exists. Omit the switch on later runs. Use `-Port`, `-Database`, and on setup `-PostgresBin` or `-Operator` to select a different local installation. PostgreSQL role passwords are set interactively only when unset. The application prompts for the runtime and migration passwords separately. Run the scripts in a child PowerShell as shown so their environment exists only for that invocation and its child services. `.env.example` lists settings for manual configuration.
 
 Setup installs npm dependencies, builds the Spring Boot JAR, then starts it long enough for Flyway and the health check. Startup checks the backend and the Vite API proxy before opening Chrome. `-NoBrowser` is available for terminal-only checks. Logs are under `work/windows`. Outbox messages live in a private, database-specific directory under LocalAppData and contain single-use activation or recovery links. Use an owner-only ACL on filesystems that support Windows access control. An existing directory with additional entries or a linked path is rejected.
+
+### Recover a checkout with missing dependencies or a missing JAR
+
+1. Run `pwsh -NoProfile -File scripts/stop.ps1` to stop this checkout's recorded processes. If you started Vite directly, stop it with Ctrl+C in its terminal. Use `Get-NetTCPConnection -State Listen -LocalPort 5173,8080` to identify listeners before restarting. Leave unrelated processes alone.
+2. Run `pwsh -NoProfile -File scripts/setup.ps1` again against the existing local database. Setup runs `npm.cmd ci` and the Maven Wrapper package goal with `-DskipTests`, then checks Flyway and backend health with the configured runtime and migration credentials. Use `-CreateDatabase` only when provisioning a new dedicated database. Use the same `-Database` and `-Port` values for setup and startup when overriding the defaults.
+3. If only the frontend installation needs repair, run the commands below from the repo root while Vite is stopped. An `EPERM` for Lightning CSS often indicates that a running process still holds the native module. Resolve the lock before retrying the install.
+
+   ```powershell
+   Push-Location apps/student-web
+   npm.cmd ci
+   npm.cmd ls three
+   node --input-type=module -e "import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'; console.log(RoundedBoxGeometry.name)"
+   Pop-Location
+   ```
+
+4. Run `pwsh -NoProfile -File scripts/start.ps1`, then `pwsh -NoProfile -File scripts/health-check.ps1`. If the landing page stays on the poster, check CampusRide’s **Reduce interface animations**, Windows **Settings > Accessibility > Visual effects > Animation effects**, and Chrome’s graphics acceleration and WebGL status at `chrome://gpu`. Scroll the hero to check route progression. The shuttle follows scrolling and remains stationary while the page is idle.
+
+For frontend commands in PowerShell, use `npm.cmd` so the commands work with the current execution policy. Use the isolated PostgreSQL verification script below for Maven tests. It sets `CAMPUSRIDE_DB_URL` and the database roles for the temporary cluster.
 
 The database starts empty. For a fictional student or staff account, see [local student provisioning](phase-2.3-local-development.md) and [local staff provisioning](phase-2.15-local-staff.md). Follow the current [restricted bootstrap and trusted provisioning notes](phase-2.19-local-assignment-lifecycle.md) for the migrator-only provisioning mode. Use only fictional `.test` identities.
 

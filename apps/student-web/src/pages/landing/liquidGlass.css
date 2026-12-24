@@ -160,8 +160,10 @@
 .cr-landing .signin-option{
  display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;
  min-height:64px;border:1px solid #d6e3f4;border-radius:18px;padding:9px 12px;background:#fff;
+ transition:background-color 150ms ease-out,border-color 150ms ease-out;
 }
 .cr-landing .signin-option:hover{background:#f1f7ff;border-color:#a7c3e8}
+.cr-landing .signin-option:active{background:#e6f1ff;border-color:#8eb3e9}
 .cr-landing .signin-option strong,.cr-landing .signin-option small{display:block}
 .cr-landing .signin-option strong{font-size:.98rem;line-height:1.25}
 .cr-landing .signin-option small,.cr-landing .signin-help{color:#4a5669;font-size:.81rem;line-height:1.4}

@@ -169,7 +169,7 @@ const gate=still?0:ease(soft('hero-out',clamp((h*.97-bridgeTops[0])/(h*.50))));
 setStyle(scene,'--out-x',(compact?4:24)*gate+'px');setStyle(scene,'--out-y',-26*gate+'px');setStyle(scene,'--out-r',21*gate+'deg');setStyle(scene,'--out-s',1-.19*gate);setStyle(scene,'--out-o',1-.52*gate);setStyle(scene,'--hero-y',-25*gate+'px');
 for(const [i,o] of bridges.entries()){const g=still?1:ease(soft(o,clamp((h*.89-bridgeTops[i])/(h*.50))));if(g===o.progress)continue;o.progress=g;const tip=o.base.getPointAtLength(g*o.length), loc=o.base.getPointAtLength((.035+.93*g)*o.length);const pts=o.samples.slice(0,1+Math.floor(g*80));o.path.setAttribute('d','M '+pts.map(q=>q.x+' '+q.y).join(' L ')+' L '+tip.x+' '+tip.y);setStyle(o.el,'--seam',g);o.marker.style.left=(loc.x/10)+'%';o.marker.style.top=(loc.y/1.6)+'%';setStyle(o.el,'--label-y',(1-g)*11+'px');setStyle(o.el,'--label-o',.65+.35*g)}
 
-const phase=sc<.27?'01 · Pickup stop':sc<.76?'02 · On the route':'03 · Campus stop';
+const phase=still?'Pickup to campus':sc<.27?'01 · Pickup stop':sc<.76?'02 · On the route':'03 · Campus stop';
 if(phase!==previousPhase){previousPhase=phase;phaseLabel.textContent=phase}
 hero.setProgress(sc);
 setStyle(scene,'--ride',sc); setStyle(root,'--page',clamp(scrollY/pageTravel));
