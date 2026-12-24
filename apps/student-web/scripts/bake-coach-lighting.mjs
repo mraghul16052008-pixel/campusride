@@ -1,5 +1,9 @@
+import { Buffer } from 'node:buffer'
+import { log } from 'node:console'
 import { readFile, writeFile } from 'node:fs/promises'
 import { stripTypeScriptTypes } from 'node:module'
+import { env } from 'node:process'
+import { URL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { chromium } from '@playwright/test'
 
@@ -9,7 +13,7 @@ const output = new URL('../src/pages/landing/coach-studio.bin', import.meta.url)
 const studio = stripTypeScriptTypes(await readFile(studioModule, 'utf8')).replace("'three'", "'./three.module.js'")
 const browser = await chromium.launch({
   channel: 'chrome',
-  executablePath: process.env.CAMPUSRIDE_CHROME_PATH,
+  executablePath: env.CAMPUSRIDE_CHROME_PATH,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 })
 
@@ -84,7 +88,7 @@ try {
     return bytes.toBase64()
   })
   await writeFile(output, gzipSync(Buffer.from(baked, 'base64'), { level: 9 }))
-  console.log('Wrote ' + output.pathname)
+  log('Wrote ' + output.pathname)
 } finally {
   await browser.close()
 }
