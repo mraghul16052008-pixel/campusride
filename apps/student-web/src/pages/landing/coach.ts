@@ -54,7 +54,10 @@ function prefilteredStudio(data: ArrayBuffer) {
   return texture
 }
 
-export function buildCoach(lighting: ArrayBuffer | undefined) {
+export function buildCoach(
+  lighting: ArrayBuffer | undefined,
+  createCanvas: (width: number, height: number) => HTMLCanvasElement | OffscreenCanvas,
+) {
   const coach = new THREE.Group()
   coach.name = 'CampusShuttleCoach'
 
@@ -167,10 +170,8 @@ export function buildCoach(lighting: ArrayBuffer | undefined) {
     fascia(1,.551,z,.120,.033,lens,.020)
   }
 
-  const wordmark=document.createElement('canvas')
-  wordmark.width=384
-  wordmark.height=80
-  const lettering=wordmark.getContext('2d')
+  const wordmark = createCanvas(384, 80)
+  const lettering = wordmark.getContext('2d') as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null
   let badge:THREE.MeshBasicMaterial|undefined
   if(lettering){
     lettering.fillStyle='#0755ad'
@@ -274,26 +275,22 @@ export function buildCoach(lighting: ArrayBuffer | undefined) {
   const hub=new THREE.CylinderGeometry(.048,.048,.02,16).rotateX(Math.PI/2)
   const rimInset=new THREE.CylinderGeometry(.109,.109,.011,24).rotateX(Math.PI/2)
   const spoke = new THREE.BoxGeometry(.073,.016,.012)
-  const spokes: THREE.BufferGeometry[] = []
-  for(const x of [-.88,.84]){
-    for(const side of [-1,1]){
-      const wheel=new THREE.Group()
-      wheel.position.set(x,.216,side*.470)
-      wheel.add(new THREE.Mesh(tire,rubber))
-      const plate=new THREE.Mesh(rim,brushed)
-      plate.position.z=.071*side
-      const inset=new THREE.Mesh(rimInset,trim)
-      inset.position.z=.084*side
-      const cap=new THREE.Mesh(hub,alloy)
-      cap.position.z=.098*side
-      wheel.add(plate,inset,cap)
-      for(let i=0;i<5;i++){
-        const a=i*Math.PI*2/5
-        spokes.push(spoke.clone().rotateZ(a).translate(x+.075*Math.cos(a),.216+.075*Math.sin(a),side*(.470+.095)))
-      }
-      coach.add(wheel)
-    }
+  const wheelCenters = [-.88, .84].flatMap(x => [-1, 1].map(side => ({ x, side })))
+  for (const [geometry, material, depth] of [
+    [tire, rubber, .470],
+    [rim, brushed, .541],
+    [rimInset, trim, .554],
+    [hub, alloy, .568],
+  ] as const) {
+    const parts = wheelCenters.map(({ x, side }) => geometry.clone().translate(x, .216, side * depth))
+    coach.add(new THREE.Mesh(mergeGeometries(parts), material))
+    parts.forEach(part => part.dispose())
+    geometry.dispose()
   }
+  const spokes = wheelCenters.flatMap(({ x, side }) => Array.from({ length: 5 }, (_, index) => {
+    const angle = index * Math.PI * 2 / 5
+    return spoke.clone().rotateZ(angle).translate(x + .075 * Math.cos(angle), .216 + .075 * Math.sin(angle), side * .565)
+  }))
   coach.add(new THREE.Mesh(mergeGeometries(spokes),alloy))
   spokes.forEach(geometry=>geometry.dispose())
   spoke.dispose()

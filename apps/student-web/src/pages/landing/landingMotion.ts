@@ -14,8 +14,16 @@ export function startLandingMotion(root:HTMLElement) {
   const hero=mountHero(one('[data-hero-3d]'),()=>reduced.matches);
   let previousPhase='';
 const nav=one('.navshell');
+const meter=one('.meter');
 const scene=one('.scene'), sticky=one('.scene-main'), roles=one('.roles'), stack=one('.stack'), last=one('#access'), rev=[...root.querySelectorAll<HTMLElement>('.reveal')];
-const bridges=[...root.querySelectorAll<HTMLElement>('.handoff')].map(el=>{const path=el.querySelector<SVGPathElement>('.track')!, base=el.querySelector<SVGPathElement>('.under')!, length=base.getTotalLength();path.removeAttribute('pathLength');path.removeAttribute('stroke-dasharray');path.removeAttribute('stroke-dashoffset');const marker=document.createElement('b');marker.className='travel-dot';el.append(marker);return {el,path,marker,base,length,progress:-1,samples:Array.from({length:81},(_,i)=>base.getPointAtLength(i*length/80))}});const faqItems=[...root.querySelectorAll<HTMLElement>('.faqitem')];
+const bridges=[...root.querySelectorAll<HTMLElement>('.handoff')].map(el=>{
+  const path=el.querySelector<SVGPathElement>('.track')!, length=path.getTotalLength();
+  const marker=document.createElement('b');
+  marker.className='travel-dot';
+  el.append(marker);
+  return {el,path,marker,length,progress:-1};
+});
+const faqItems=[...root.querySelectorAll<HTMLElement>('.faqitem')];
 const clamp=(x:number,a=0,b=1)=>Math.min(b,Math.max(a,x)), atlasRoute=one<SVGPathElement>('#atlas-route');let raf=0;
 const easeMotion=(x:number)=>x*x*(3-2*x);
 const motionValues=new Map<string | object, number>();
@@ -118,7 +126,7 @@ const tripStrip=one('.trip-progress'), tripStages=[...tripStrip.children];
 const atlasLabel=one('#atlas-label'), phaseLabel=one('#phase');
 const supportNote=one('.support-note'), supportIntro=one('.support-intro');
 const atlasLen=atlasRoute.getTotalLength(), middle={x:335,y:174};
-let midAtlas=.5,best=Infinity, atlasLast=-1,atlasWasMotion:boolean|null=null;
+let midAtlas=.5,best=Infinity, atlasLast=-1,atlasLastProgress=-1,atlasWasMotion:boolean|null=null;
 for(let j=0;j<=200;j++){
  const p=atlasRoute.getPointAtLength(atlasLen*j/200), d=(p.x-middle.x)**2+(p.y-middle.y)**2;
  if(d<best){best=d;midAtlas=j/200;}
@@ -131,12 +139,15 @@ function paintAtlas(h:number, visualTop:number, tops:number[], supportTop:number
  const ease=easeMotion;
  const phase=Math.min(2,Math.floor(a+.25));
  const p=motion?(a<1?midAtlas*ease(a):midAtlas+(1-midAtlas)*ease(a-1)):1;
- const pt=atlasRoute.getPointAtLength(atlasLen*p);
- const left=atlasRoute.getPointAtLength(Math.max(0,atlasLen*p-2)), right=atlasRoute.getPointAtLength(Math.min(atlasLen,atlasLen*p+2));
- const angle=Math.atan2(right.y-left.y,right.x-left.x)*180/Math.PI;
- setStyle(atlasRoute,'stroke-dashoffset',1-p);
+ if(p!==atlasLastProgress){
+   const pt=atlasRoute.getPointAtLength(atlasLen*p);
+   const left=atlasRoute.getPointAtLength(Math.max(0,atlasLen*p-2)), right=atlasRoute.getPointAtLength(Math.min(atlasLen,atlasLen*p+2));
+   const angle=Math.atan2(right.y-left.y,right.x-left.x)*180/Math.PI;
+   setStyle(atlasRoute,'stroke-dashoffset',1-p);
+   atlasShuttle.setAttribute('transform','translate('+pt.x+' '+pt.y+') rotate('+angle+')');
+   atlasLastProgress=p;
+ }
  setStyle(tripStrip,'--p',motion?a/2:1);
- atlasShuttle.setAttribute('transform','translate('+pt.x+' '+pt.y+') rotate('+angle+')');
  setStyle(atlasShuttle,'opacity',motion?1:0);
  setStyle(atlasVisual,'--atlas-in',motion?ease(clamp((h*.93-visualTop)/(h*.44))):1);
  if(phase!==atlasLast||motion!==atlasWasMotion){
@@ -167,12 +178,22 @@ const sc=soft('hero',still?1:clamp(((heroIsPinned?heroPin:navHeight)-sceneTop)/h
 const ease=easeMotion;
 const gate=still?0:ease(soft('hero-out',clamp((h*.97-bridgeTops[0])/(h*.50))));
 setStyle(scene,'--out-x',(compact?4:24)*gate+'px');setStyle(scene,'--out-y',-26*gate+'px');setStyle(scene,'--out-r',21*gate+'deg');setStyle(scene,'--out-s',1-.19*gate);setStyle(scene,'--out-o',1-.52*gate);setStyle(scene,'--hero-y',-25*gate+'px');
-for(const [i,o] of bridges.entries()){const g=still?1:ease(soft(o,clamp((h*.89-bridgeTops[i])/(h*.50))));if(g===o.progress)continue;o.progress=g;const tip=o.base.getPointAtLength(g*o.length), loc=o.base.getPointAtLength((.035+.93*g)*o.length);const pts=o.samples.slice(0,1+Math.floor(g*80));o.path.setAttribute('d','M '+pts.map(q=>q.x+' '+q.y).join(' L ')+' L '+tip.x+' '+tip.y);setStyle(o.el,'--seam',g);o.marker.style.left=(loc.x/10)+'%';o.marker.style.top=(loc.y/1.6)+'%';setStyle(o.el,'--label-y',(1-g)*11+'px');setStyle(o.el,'--label-o',.65+.35*g)}
+for(const [i,bridge] of bridges.entries()){
+  const g=still?1:ease(soft(bridge,clamp((h*.89-bridgeTops[i])/(h*.50))));
+  if(g===bridge.progress)continue;
+  bridge.progress=g;
+  setStyle(bridge.path,'stroke-dashoffset',1-g);
+  const point=bridge.path.getPointAtLength((.035+.93*g)*bridge.length);
+  bridge.marker.style.left=(point.x/10)+'%';
+  bridge.marker.style.top=(point.y/1.6)+'%';
+  setStyle(bridge.el,'--label-y',(1-g)*11+'px');
+  setStyle(bridge.el,'--label-o',.65+.35*g);
+}
 
 const phase=still?'Pickup to campus':sc<.27?'01 · Pickup stop':sc<.76?'02 · On the route':'03 · Campus stop';
 if(phase!==previousPhase){previousPhase=phase;phaseLabel.textContent=phase}
 hero.setProgress(sc);
-setStyle(scene,'--ride',sc); setStyle(root,'--page',clamp(scrollY/pageTravel));
+setStyle(scene,'--ride',sc); setStyle(meter,'--page',clamp(scrollY/pageTravel));
 const a=still?1:clamp((h*.96-roleTop)/(h*.6)), c=soft('arrival',still?1:clamp((h*.94-arrivalTop)/(h*.58)));
 setStyle(stack,'--p',a);setStyle(roles,'--deck-y',((1-a)*(compact?19:46))+'px');setStyle(stack,'--ry',(-21+23*a)+'deg');setStyle(stack,'--rx',(15-15*a)+'deg');
 setStyle(last,'--arrive',ease(c));
