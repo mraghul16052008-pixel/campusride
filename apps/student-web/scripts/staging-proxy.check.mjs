@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import proxy from '../api/campusride-staging.mjs'
 
 const preview = 'https://campusride.example'
@@ -48,4 +50,15 @@ test('refuses off-host origin, non-API paths and test recovery',async()=>{
   assert.equal((await proxy.fetch(req('/api/v1/auth/forgot-password'))).status,404)
   process.env.CR_STAGING_API_ORIGIN='https://untrusted.invalid'
   assert.equal((await proxy.fetch(req('/api/v1/auth/csrf'))).status,503)
+})
+
+test('the preview permits the exact theme bootstrap and keeps preview pages out of search', () => {
+  const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
+  const settings = JSON.parse(read('../vercel.json'))
+  const headers = new Map(settings.headers.find(entry => entry.source === '/(.*)').headers.map(({ key, value }) => [key, value]))
+  const script = read('../index.html').replace(/\r\n/g, '\n').match(/<script>([\s\S]*?)<\/script>/)[1]
+  const hash = createHash('sha256').update(script).digest('base64')
+  assert.equal(headers.get('X-Robots-Tag'), 'noindex, nofollow')
+  assert.equal(headers.get('Referrer-Policy'), 'no-referrer')
+  assert.ok(headers.get('Content-Security-Policy').includes(`script-src 'self' 'sha256-${hash}'`))
 })

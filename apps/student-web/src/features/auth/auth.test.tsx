@@ -12,14 +12,14 @@ it('redirects an unauthenticated student to login', async () => {
  vi.stubGlobal('fetch',vi.fn().mockResolvedValue(response(false,401,{})))
  const router=createMemoryRouter([{element:<ProtectedRoute/>,children:[{path:'/dashboard',element:<h1>Protected</h1>}]},{path:'/login',element:<LoginPage/>}],{initialEntries:['/dashboard']})
  render(<AuthProvider><RouterProvider router={router}/></AuthProvider>)
- expect(await screen.findByRole('heading',{name:'Welcome back'})).toBeInTheDocument()
+ expect(await screen.findByRole('heading',{name:'Student sign in'})).toBeInTheDocument()
 })
 it('sends CSRF-protected login and enters the student area', async () => {
  let authenticated=false
  const fetcher=vi.fn(async (url: string, options?: RequestInit) => {
   if(url.endsWith('/csrf')) return response(true,200,{headerName:'X-CSRF-TOKEN',token:'example-token'})
-  if(url.endsWith('/login')) { expect(new Headers(options?.headers).get('X-CSRF-TOKEN')).toBe('example-token'); authenticated=true; return response(true,200,{name:'Demo'}) }
-  return authenticated?response(true,200,{name:'Demo'}):response(false,401,{})
+  if(url.endsWith('/login')) { expect(new Headers(options?.headers).get('X-CSRF-TOKEN')).toBe('example-token'); authenticated=true; return response(true,200,{name:'Demo',role:'STUDENT'}) }
+  return authenticated?response(true,200,{name:'Demo',role:'STUDENT'}):response(false,401,{})
  })
  vi.stubGlobal('fetch',fetcher)
  const router=createMemoryRouter([{path:'/login',element:<LoginPage/>},{element:<ProtectedRoute/>,children:[{path:'/dashboard',element:<h1>Protected</h1>}]}],{initialEntries:['/login']})
@@ -37,7 +37,7 @@ it('shows generic recovery confirmation', async () => {
 
 it('redirects with a session-ended message after a later session check fails', async () => {
  let valid=true
- vi.stubGlobal('fetch',vi.fn(async () => valid ? response(true,200,{name:'Demo'}) : response(false,401,{})))
+ vi.stubGlobal('fetch',vi.fn(async () => valid ? response(true,200,{name:'Demo',role:'STUDENT'}) : response(false,401,{})))
  const router=createMemoryRouter([{element:<ProtectedRoute/>,children:[{path:'/dashboard',element:<Link to="/other">Another page</Link>},{path:'/other',element:<h1>Other</h1>}]},{path:'/login',element:<LoginPage/>}],{initialEntries:['/dashboard']})
  render(<AuthProvider><RouterProvider router={router}/></AuthProvider>)
  const link=await screen.findByRole('link',{name:'Another page'}); valid=false; await userEvent.setup().click(link)

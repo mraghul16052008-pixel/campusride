@@ -1,3 +1,4 @@
+import { StaffLayout as LazyStaffLayout } from '../app/lazyPages'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, matchRoutes, MemoryRouter, Route, RouterProvider, Routes } from 'react-router-dom'
@@ -20,13 +21,13 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 function show(path: string, state = auth()) {
  return render(<AuthContext.Provider value={state}><MemoryRouter initialEntries={[path]}><Routes><Route element={<StaffGuard/>}><Route element={<StaffLayout/>}><Route path="/staff/*" element={<h1>Protected staff content</h1>}/></Route></Route><Route path="/staff/login" element={<h1>Staff sign in</h1>}/></Routes></MemoryRouter></AuthContext.Provider>)
 }
-it('keeps all existing staff URLs behind the guard and shell, with the correct active section', () => {
+it('keeps all existing staff URLs behind the guard and shell, with the correct active section', async () => {
  for (const [path, title] of paths) {
   const matches = matchRoutes(routeDefinitions, path)!
   expect(matches.some(m => m.route.element?.type === StaffGuard)).toBe(true)
-  expect(matches.some(m => m.route.element?.type === StaffLayout)).toBe(true)
+  expect(matches.some(m => m.route.element?.props?.page === LazyStaffLayout)).toBe(true)
   const view = show(path)
-  expect(within(screen.getByRole('navigation', { name: 'Staff navigation' })).getByRole('link', { name: title })).toHaveAttribute('aria-current', 'page')
+  expect(within(await screen.findByRole('navigation', { name: 'Staff navigation' })).getByRole('link', { name: title })).toHaveAttribute('aria-current', 'page')
   expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveAttribute('href', '#staff-main')
   view.unmount()
  }

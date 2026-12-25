@@ -6,5 +6,6 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:5173',
     channel: 'chrome',
+    launchOptions: { executablePath: process.env.CAMPUSRIDE_CHROME_PATH },
   },
 })

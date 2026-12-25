@@ -1,4 +1,5 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MyBusPage } from './MyBusPage'
@@ -14,10 +15,12 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks() })
 describe('My Bus', () => {
  it('shows the official route and switches to an empty evening assignment with keyboard access', async () => {
   const fetchMock = vi.fn(() => response(data)); vi.stubGlobal('fetch', fetchMock)
-  render(<MyBusPage />)
+  render(<MemoryRouter><MyBusPage /></MemoryRouter>)
   expect(await screen.findByText('College bus')).toBeInTheDocument()
   expect(screen.getByText('College route')).toBeInTheDocument()
   expect(screen.getAllByText('First stop')).toHaveLength(2)
+  expect(screen.getByRole('list').textContent).toMatch(/First stop.*Your boarding stop.*Last stop.*Your alighting stop/)
+  expect(screen.getByRole('link', { name: 'View Transport Schedule' })).toHaveAttribute('href', '/schedule')
   const evening = screen.getByRole('button', { name: /Evening/ })
   evening.focus(); await userEvent.keyboard('{Enter}')
   expect(screen.getByText('No evening assignment')).toBeInTheDocument()
@@ -26,20 +29,31 @@ describe('My Bus', () => {
  })
  it('shows an unavailable bus without losing the assignment', async () => {
   vi.stubGlobal('fetch', vi.fn(() => response({ ...data, inbound: { ...assignment, bus: { ...assignment.bus, status: 'MAINTENANCE' } } })))
-  render(<MyBusPage />)
+  render(<MemoryRouter><MyBusPage /></MemoryRouter>)
   expect(await screen.findByText('Bus currently unavailable')).toBeInTheDocument()
   expect(screen.getByText('College bus')).toBeInTheDocument()
  })
  it('allows retry after a backend error', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('offline')).mockImplementationOnce(() => response(data)))
-  render(<MyBusPage />)
+  render(<MemoryRouter><MyBusPage /></MemoryRouter>)
   expect(await screen.findByText('Unable to load your assignment')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
   expect(await screen.findByText('College bus')).toBeInTheDocument()
  })
  it('refreshes authentication when the session has expired', async () => {
   vi.stubGlobal('fetch', vi.fn(() => response({}, 401)))
-  render(<MyBusPage />)
+  render(<MemoryRouter><MyBusPage /></MemoryRouter>)
   await waitFor(() => expect(refresh).toHaveBeenCalled())
+  expect(screen.getByRole('status')).toHaveTextContent('Checking your session')
+  expect(screen.queryByText('College bus')).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'View Transport Schedule' })).not.toBeInTheDocument()
  })
+})
+
+it('explicitly reports an empty stop list without losing the verified boarding and alighting stops', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => response({ ...data, inbound: { ...assignment, route: { ...assignment.route, stops: [] } } })))
+  render(<MemoryRouter><MyBusPage /></MemoryRouter>)
+  expect(await screen.findByText('No stops are listed for this route.')).toBeInTheDocument()
+  expect(screen.getByText('First stop')).toBeInTheDocument()
+  expect(screen.getByText('Last stop')).toBeInTheDocument()
 })
