@@ -13,6 +13,7 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -90,7 +91,7 @@ class StudentPassIntegrationTest {
   assertThat(request(alice,"GET","/api/v1/students/me/pass/verify?token=ignored",null,null).statusCode()).isNotEqualTo(200);
   assertThat(request(alice,"POST","/api/v1/auth/logout",null,csrf(alice)).statusCode()).isEqualTo(204);assertThat(passes.verify(token)).isEmpty();
  }
- @Test void passConcurrentIssuanceCapsActiveTokensAndThrottles() throws Exception {
+ @RepeatedTest(8) void passConcurrentIssuanceCapsActiveTokensAndThrottles() throws Exception {
   Fixture f=fixture(3);assignment(f,LocalDate.now(ZoneOffset.UTC));HttpClient client=login(f);String csrf=csrf(client);
   try(var executor=Executors.newFixedThreadPool(5)) {
    var start=new CountDownLatch(1);var futures=new java.util.ArrayList<java.util.concurrent.Future<HttpResponse<String>>>();
@@ -101,6 +102,7 @@ class StudentPassIntegrationTest {
   assertThat(jdbc.queryForObject("SELECT count(*) FROM student_pass_credentials WHERE college_id=? AND revoked_at IS NULL AND expires_at>now()",Integer.class,f.college())).isEqualTo(2);
   for(int i=0;i<5;i++) assertThat(request(client,"POST","/api/v1/students/me/pass/credentials","{}",csrf).statusCode()).isEqualTo(200);
   assertThat(request(client,"POST","/api/v1/students/me/pass/credentials","{}",csrf).statusCode()).isEqualTo(429);
+  assertThat(jdbc.queryForObject("SELECT version FROM pass_session_guards WHERE college_id=? AND student_profile_id=?",Long.class,f.college(),f.profile())).isEqualTo(10L);
  }
  @Test void passVerifierRechecksStudentEligibilityAndTenantIntegrity() throws Exception {
   Fixture f=fixture(3), other=fixture(3);assignment(f,LocalDate.now(ZoneOffset.UTC));HttpClient client=login(f);

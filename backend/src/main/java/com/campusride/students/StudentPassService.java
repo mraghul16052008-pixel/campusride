@@ -53,7 +53,8 @@ public class StudentPassService {
   Instant now=clock.instant();
   if(!sessions.allowIssue(principal.userId(),binding,now)) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
   var a=account(principal);UUID profile=jdbc.queryForObject("SELECT id FROM student_profiles WHERE college_id=? AND user_id=? AND eligibility='APPROVED'",UUID.class,a.collegeId(),a.id());
-  jdbc.update("INSERT INTO pass_session_guards(binding_id,college_id,student_profile_id) VALUES(?,?,?) ON CONFLICT(binding_id) DO NOTHING",binding,a.collegeId(),profile);
+  // Concurrent first issuance can conflict on either unique index. Lock and verify the full binding below.
+  jdbc.update("INSERT INTO pass_session_guards(binding_id,college_id,student_profile_id) VALUES(?,?,?) ON CONFLICT DO NOTHING",binding,a.collegeId(),profile);
   int locked=jdbc.update("UPDATE pass_session_guards SET version=version+1 WHERE binding_id=? AND college_id=? AND student_profile_id=?",binding,a.collegeId(),profile);
   if(locked!=1 || !sessions.valid(a.id(),binding,clock.instant())) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
   account(principal);var assignments=transport.assignments(a.id());
